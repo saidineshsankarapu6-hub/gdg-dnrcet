@@ -35,12 +35,12 @@ function Story({ progress }: { progress: RefObject<number> }) {
   const p = useRef(0);
 
   useFrame((state, dt) => {
-    p.current = damp(p.current, progress.current, 5, dt);
+    p.current = damp(p.current, progress.current, 8, dt);
     const t = state.clock.elapsedTime;
     const mobile = state.viewport.aspect < 1;
-    const build = seg(p.current, 0.16, 0.34);
-    const grow = seg(p.current, 0.46, 0.62);
-    const join = seg(p.current, 0.74, 0.88);
+    const build = seg(p.current, 0.1, 0.28);
+    const grow = seg(p.current, 0.42, 0.58);
+    const join = seg(p.current, 0.76, 0.9);
 
     pills.current.forEach((g, i) => {
       const k = mix(mix(mix(K[i].mark, K[i].tower, build), K[i].chart, grow), K[i].mark, join);

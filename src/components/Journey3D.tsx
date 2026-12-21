@@ -10,10 +10,12 @@ import { useWebgl } from "@/lib/useWebgl";
 
 const JourneyScene = dynamic(() => import("./three/JourneyScene"), { ssr: false });
 
+// The section scrolls for two screens. Learn, Build, Grow and the join card sit at
+// 0, 1/3, 2/3 and 1 of that, so three scrolls play the whole story.
 const beats = [
-  { range: [0, 0.22], n: "01", t: "Learn", d: "Workshops & study jams", c: "#4285f4" },
-  { range: [0.28, 0.52], n: "02", t: "Build", d: "Real projects", c: "#ea4335" },
-  { range: [0.58, 0.8], n: "03", t: "Grow", d: "A global network", c: "#fbbc04" },
+  { range: [0, 0.2], n: "01", t: "Learn", d: "Workshops & study jams", c: "#4285f4" },
+  { range: [0.2, 0.5], n: "02", t: "Build", d: "Real projects", c: "#ea4335" },
+  { range: [0.5, 0.82], n: "03", t: "Grow", d: "A global network", c: "#fbbc04" },
 ];
 
 // fade a caption in and out within its range
@@ -63,10 +65,10 @@ export default function Journey3D() {
 
   const night = p > 0.5 && p < 0.8;
   const card = Math.min(1, Math.max(0, (p - 0.84) / 0.1));
-  const stage = p < 0.26 ? 0 : p < 0.55 ? 1 : p < 0.82 ? 2 : 3;
+  const stage = p < 0.2 ? 0 : p < 0.5 ? 1 : p < 0.82 ? 2 : 3;
 
   return (
-    <section ref={ref} className="relative" style={{ height: "420vh" }} aria-label="Our journey">
+    <section ref={ref} className="relative" style={{ height: "300vh" }} aria-label="Our journey">
       <div className="sticky top-0 h-screen overflow-hidden">
         <div className={`grid-night absolute inset-0 transition-opacity duration-700 ${night ? "opacity-100" : "opacity-0"}`} aria-hidden />
         {/* 3D */}
