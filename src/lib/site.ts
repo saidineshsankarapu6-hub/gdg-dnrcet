@@ -1,0 +1,162 @@
+import type { BrandKey } from "@/components/Brand";
+
+// Central site config + mock content for GDG On Campus — DNRCET.
+// Replace emails / social links / data with real values when ready.
+
+export const site = {
+  year: 2026, // shown in footer © — bump each year
+  chapter: "GDG On Campus",
+  college: "DNR College of Engineering & Technology",
+  collegeShort: "DNRCET",
+  location: "Balusumudi, Bhimavaram, Andhra Pradesh – 534201",
+  tagline: "A student-led developer community, powered by Google.",
+  blurb: "Learn, build and grow with Google technologies — together.",
+  // TODO: replace with the chapter's real handles/email
+  email: "gdg.dnrcet@gmail.com",
+  // Paste each full link here. A link stays hidden on the site while it is empty.
+  socials: {
+    Instagram: "",
+    LinkedIn: "",
+    WhatsApp: "",
+    YouTube: "",
+  },
+  // Only college emails may register (used later for auth). Confirm the real domain.
+  allowedEmailDomain: "dnrcet.org",
+};
+
+export const socialLinks = Object.entries(site.socials).filter(([, href]) => href);
+
+export const navLinks = [
+  { label: "Home", href: "/" },
+  { label: "Events", href: "/events" },
+  { label: "Team", href: "/teams" },
+  { label: "Gallery", href: "/gallery" },
+  { label: "Badge", href: "/badge" },
+  { label: "Contact", href: "/contactus" },
+];
+
+export type Track = {
+  title: string;
+  color: "blue" | "red" | "yellow" | "green";
+  icon: "web" | "android" | "cloud" | "ai";
+  brand: BrandKey;
+};
+
+export const tracks: Track[] = [
+  { title: "Web", color: "blue", icon: "web", brand: "chrome" },
+  { title: "Android", color: "green", icon: "android", brand: "android" },
+  { title: "Cloud", color: "red", icon: "cloud", brand: "cloud" },
+  { title: "AI / ML", color: "yellow", icon: "ai", brand: "gemini" },
+];
+
+export type WhyCard = {
+  title: string;
+  color: "blue" | "red" | "yellow" | "green";
+};
+
+export const whyJoin: WhyCard[] = [
+  { title: "Workshops", color: "blue" },
+  { title: "Community", color: "red" },
+  { title: "Skills", color: "yellow" },
+  { title: "Hackathons", color: "green" },
+];
+
+export type EventItem = {
+  id: string;
+  title: string;
+  date: string;
+  venue?: string;
+  status: "upcoming" | "past";
+  color: "blue" | "red" | "yellow" | "green";
+};
+
+// TODO: set real dates and venues once they are confirmed.
+export const events: EventItem[] = [
+  { id: "info-session", title: "Info Session", date: "Date coming soon", status: "upcoming", color: "blue" },
+  { id: "web-workshop", title: "Web Workshop", date: "Date coming soon", status: "upcoming", color: "red" },
+  { id: "cloud-study-jam", title: "Cloud Study Jam", date: "Date coming soon", status: "upcoming", color: "yellow" },
+];
+
+// To show a photo, put it in public/team/ and add photo: "/team/file.jpg".
+export type Member = { name: string; role: string; photo?: string };
+export type Team = {
+  slug: string; // page address: /teams/<slug>
+  name: string;
+  color: "blue" | "red" | "yellow" | "green";
+  logo: BrandKey | "gdg";
+  members: Member[];
+};
+
+// TODO: replace every "To be announced" with the real person. Add or remove lines freely.
+export const teams: Team[] = [
+  {
+    slug: "faculty-coordinators", name: "Faculty Coordinators", color: "blue", logo: "classroom",
+    members: [
+      { name: "To be announced", role: "Coordinator" },
+      { name: "To be announced", role: "Co-Coordinator" },
+    ],
+  },
+  {
+    slug: "chapter-leads", name: "Chapter Leads", color: "red", logo: "gdg",
+    members: [
+      { name: "To be announced", role: "Chapter Lead" },
+      { name: "To be announced", role: "Co-Lead" },
+    ],
+  },
+  {
+    slug: "web", name: "Web Team", color: "green", logo: "chrome",
+    members: [
+      { name: "To be announced", role: "Web Lead" },
+      { name: "To be announced", role: "Co-Lead" },
+      { name: "To be announced", role: "Member" },
+    ],
+  },
+  {
+    slug: "android", name: "Android Team", color: "yellow", logo: "android",
+    members: [
+      { name: "To be announced", role: "Android Lead" },
+      { name: "To be announced", role: "Co-Lead" },
+      { name: "To be announced", role: "Member" },
+    ],
+  },
+  {
+    slug: "cloud", name: "Cloud Team", color: "blue", logo: "cloud",
+    members: [
+      { name: "To be announced", role: "Cloud Lead" },
+      { name: "To be announced", role: "Co-Lead" },
+      { name: "To be announced", role: "Member" },
+    ],
+  },
+  {
+    slug: "ai-ml", name: "AI / ML Team", color: "red", logo: "gemini",
+    members: [
+      { name: "To be announced", role: "AI / ML Lead" },
+      { name: "To be announced", role: "Co-Lead" },
+      { name: "To be announced", role: "Member" },
+    ],
+  },
+  {
+    slug: "design", name: "Design Team", color: "yellow", logo: "figma",
+    members: [
+      { name: "To be announced", role: "Design Lead" },
+      { name: "To be announced", role: "Co-Lead" },
+      { name: "To be announced", role: "Member" },
+    ],
+  },
+  {
+    slug: "events", name: "Events Team", color: "green", logo: "calendar",
+    members: [
+      { name: "To be announced", role: "Events Lead" },
+      { name: "To be announced", role: "Co-Lead" },
+      { name: "To be announced", role: "Member" },
+    ],
+  },
+];
+
+export type Faq = { q: string; a: string };
+
+export const faqs: Faq[] = [
+  { q: "What is GDG On Campus?", a: "A student developer community supported by Google." },
+  { q: "Who can join?", a: "Any DNRCET student, any branch, any year." },
+  { q: "Do I need to code?", a: "No. Beginners are welcome." },
+];
