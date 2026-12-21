@@ -1,15 +1,32 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { colorMap, type ColorKey } from "@/lib/colors";
-import BadgeCanvas, { type Badge } from "./BadgeCanvas";
+import BadgeCanvas, { renderBadge, type Badge } from "./BadgeCanvas";
 import HangingBadge from "./HangingBadge";
 
 const COLORS: ColorKey[] = ["blue", "red", "yellow", "green"];
 const input = "w-full rounded-2xl border-2 border-ink bg-white px-5 py-4 text-lg text-ink outline-none placeholder:text-muted focus:ring-4 focus:ring-google-blue/30";
 
+/** Opens a photo and shrinks it, so big camera pictures don't exhaust a phone's memory. */
+async function openPhoto(file: File) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, 900 / Math.min(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k);
+    c.height = Math.round(img.naturalHeight * k);
+    c.getContext("2d", { willReadFrequently: true })!.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export default function BadgeMaker() {
-  const canvas = useRef<HTMLCanvasElement>(null);
   const [badge, setBadge] = useState<Badge>({ name: "", branch: "", color: "blue", photo: null });
   const [error, setError] = useState("");
   const set = (b: Partial<Badge>) => setBadge((old) => ({ ...old, ...b }));
@@ -17,29 +34,33 @@ export default function BadgeMaker() {
   async function pickPhoto(file?: File) {
     if (!file) return;
     try {
-      set({ photo: await createImageBitmap(file) });
+      set({ photo: await openPhoto(file) });
       setError("");
     } catch {
       setError("That photo didn't open. Try a JPG or PNG.");
     }
   }
 
-  function save() {
-    canvas.current?.toBlob((blob) => {
-      if (!blob) { setError("Couldn't make the picture. Please try again."); return; }
-      const url = URL.createObjectURL(blob);
+  async function save() {
+    try {
+      const url = URL.createObjectURL(await renderBadge(badge));
       const a = document.createElement("a");
       a.href = url;
       a.download = "gdg-dnrcet-badge.png";
+      document.body.append(a);
       a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    }, "image/png");
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      setError("");
+    } catch {
+      setError("Couldn't make the picture. Please try again.");
+    }
   }
 
   return (
-    <section className="container-page grid items-center gap-12 pb-24 pt-10 lg:grid-cols-2">
+    <section className="container-page grid items-center gap-8 pb-24 pt-8 lg:gap-12 lg:pt-10 lg:grid-cols-2">
       <HangingBadge>
-        <BadgeCanvas badge={badge} canvasRef={canvas} />
+        <BadgeCanvas badge={badge} />
       </HangingBadge>
 
       <div className="mx-auto w-full max-w-md space-y-5">

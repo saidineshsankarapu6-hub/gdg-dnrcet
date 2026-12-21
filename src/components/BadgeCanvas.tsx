@@ -1,22 +1,33 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useState } from "react";
 import { colorMap, type ColorKey } from "@/lib/colors";
 import { site } from "@/lib/site";
 
-export type Badge = { name: string; branch: string; color: ColorKey; photo?: ImageBitmap | null };
+export type Badge = { name: string; branch: string; color: ColorKey; photo?: HTMLCanvasElement | null };
 const MEMBER_TAG = "GDG On-Campus Member";
 const W = 1080, H = 1440, INK = "#202124";
 
-let logo: Promise<HTMLImageElement> | null = null;
-const loadLogo = () => (logo ??= new Promise((ok, fail) => {
+let logo: Promise<HTMLImageElement | null> | null = null;
+const loadLogo = () => (logo ??= new Promise((done) => {
   const i = new Image();
-  i.onload = () => ok(i);
-  i.onerror = fail;
+  i.onload = () => done(i);
+  i.onerror = () => { logo = null; done(null); }; // try again next time
   i.src = "/gdg-logo.png";
 }));
+const atMost = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 
-function draw(ctx: CanvasRenderingContext2D, img: HTMLImageElement, font: string, b: Badge) {
+/** Rounded box built from arcs, since older phone browsers lack ctx.roundRect. */
+function box(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function draw(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, font: string, b: Badge) {
   const onColor = b.color === "yellow" ? INK : "#fff";
   const fit = (text: string, size: number, max: number) => {
     do ctx.font = `700 ${size}px ${font}`; while (ctx.measureText(text).width > max && (size -= 4) > 40);
@@ -25,7 +36,7 @@ function draw(ctx: CanvasRenderingContext2D, img: HTMLImageElement, font: string
   ctx.clearRect(0, 0, W, H);
   ctx.save();
   ctx.beginPath();
-  ctx.roundRect(8, 8, W - 16, H - 16, 90);
+  box(ctx, 8, 8, W - 16, H - 16, 90);
   ctx.clip();
 
   // coloured top with the site's grid
@@ -62,9 +73,9 @@ function draw(ctx: CanvasRenderingContext2D, img: HTMLImageElement, font: string
     const s = Math.max((2 * r) / b.photo.width, (2 * r) / b.photo.height);
     ctx.drawImage(b.photo, cx - (b.photo.width * s) / 2, cy - (b.photo.height * s) / 2, b.photo.width * s, b.photo.height * s);
     ctx.restore();
-    ctx.drawImage(img, cx + 110, cy + 90, 210, 210);
+    if (img) ctx.drawImage(img, cx + 110, cy + 90, 210, 210);
   } else {
-    ctx.drawImage(img, cx - r, cy - r, r * 2, r * 2);
+    if (img) ctx.drawImage(img, cx - r, cy - r, r * 2, r * 2);
   }
 
   // member tag: on every badge, across the colour line
@@ -74,11 +85,11 @@ function draw(ctx: CanvasRenderingContext2D, img: HTMLImageElement, font: string
   const tw = ctx.measureText(MEMBER_TAG).width + 110;
   ctx.fillStyle = INK;
   ctx.beginPath();
-  for (let d = 0; d <= 12; d += 2) ctx.roundRect(cx - tw / 2 + d, 854 + d, tw, 92, 46);
+  for (let d = 0; d <= 12; d += 2) box(ctx, cx - tw / 2 + d, 854 + d, tw, 92, 46);
   ctx.fill();
   ctx.fillStyle = "#fff";
   ctx.beginPath();
-  ctx.roundRect(cx - tw / 2 + 7, 861, tw - 14, 78, 39);
+  box(ctx, cx - tw / 2 + 7, 861, tw - 14, 78, 39);
   ctx.fill();
   ctx.fillStyle = INK;
   ctx.fillText(MEMBER_TAG, cx, 903);
@@ -95,7 +106,7 @@ function draw(ctx: CanvasRenderingContext2D, img: HTMLImageElement, font: string
   const pw = ctx.measureText(branch).width + 100;
   ctx.fillStyle = INK;
   ctx.beginPath();
-  ctx.roundRect(cx - pw / 2, 1200, pw, 92, 46);
+  box(ctx, cx - pw / 2, 1200, pw, 92, 46);
   ctx.fill();
   ctx.fillStyle = "#fff";
   ctx.textBaseline = "middle";
@@ -105,27 +116,46 @@ function draw(ctx: CanvasRenderingContext2D, img: HTMLImageElement, font: string
   ctx.strokeStyle = INK;
   ctx.lineWidth = 12;
   ctx.beginPath();
-  ctx.roundRect(8, 8, W - 16, H - 16, 90);
+  box(ctx, 8, 8, W - 16, H - 16, 90);
   ctx.stroke();
 }
 
-/** Draws the badge. The preview and the downloaded picture are the same canvas. */
-export default function BadgeCanvas({ badge, canvasRef, className = "" }: { badge: Badge; canvasRef?: RefObject<HTMLCanvasElement | null>; className?: string }) {
-  const own = useRef<HTMLCanvasElement>(null);
-  const ref = canvasRef ?? own;
+/** Draws the badge and returns it as a PNG. `scale` makes a lighter preview. */
+export async function renderBadge(badge: Badge, scale = 1) {
+  const font = getComputedStyle(document.querySelector("h1, h2") ?? document.body).fontFamily;
+  // never wait forever on a slow connection: draw with what has arrived
+  const [img] = await Promise.all([atMost(loadLogo(), 6000), atMost(document.fonts.load(`700 40px ${font}`).catch(() => null), 3000)]);
+  const canvas = document.createElement("canvas");
+  canvas.width = W * scale;
+  canvas.height = H * scale;
+  // plain memory, not the graphics chip, which phones may clear at any time
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("no canvas");
+  ctx.scale(scale, scale);
+  draw(ctx, img, font, badge);
+  return new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("no image"))), "image/png"));
+}
+
+/** Shows the badge as an ordinary picture, drawn exactly like the downloaded one. */
+export default function BadgeCanvas({ badge }: { badge: Badge }) {
+  const [src, setSrc] = useState("");
 
   useEffect(() => {
     let live = true;
-    const canvas = ref.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    const font = getComputedStyle(canvas).fontFamily;
-    Promise.all([loadLogo(), document.fonts.load(`700 40px ${font}`)]).then(([img]) => { if (live) draw(ctx, img, font, badge); });
-    return () => { live = false; };
-  }, [badge, ref]);
+    // redraw once typing pauses, not for every letter
+    const wait = setTimeout(() => {
+      renderBadge(badge, 0.6).then((blob) => { if (live) setSrc(URL.createObjectURL(blob)); }, () => {});
+    }, 80);
+    return () => { live = false; clearTimeout(wait); };
+  }, [badge]);
+
+  // free the previous picture once a new one replaces it
+  useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
 
   return (
-    <canvas ref={ref} width={W} height={H} role="img" aria-label={`Badge for ${badge.name || "your name"}`}
-      className={`block h-auto w-full font-display drop-shadow-[0_24px_28px_rgba(32,33,36,0.25)] ${className}`} />
+    <div className={`aspect-[3/4] w-full overflow-hidden rounded-[8.3%/6.25%] shadow-[0_18px_36px_rgba(32,33,36,0.28)] ${src ? "" : colorMap[badge.color].bg}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- made in the browser, nothing to optimise */}
+      {src && <img src={src} alt={`Badge for ${badge.name || "your name"}`} width={W} height={H} className="block h-full w-full" />}
+    </div>
   );
 }

@@ -348,6 +348,11 @@ h1, h2, h3, h4, h5 {
   transform-style: preserve-3d;
 }
 
+/* touch screens have no pointer to tilt towards: keep cards flat and light */
+@media (hover: none) {
+  .tilt { transform: none; transform-style: flat; }
+}
+
 /* Note: animations are intentionally kept on even when the OS requests
    reduced motion (Windows "best performance" mode reports that), because
    motion is a core part of this site's design. */

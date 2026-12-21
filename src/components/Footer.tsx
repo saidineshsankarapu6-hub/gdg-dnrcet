@@ -7,56 +7,39 @@ export default function Footer() {
   return (
     <footer className="mt-auto border-t border-line bg-white/80">
       <div className="gdg-bar h-1 w-full" />
-      <div className="container-page grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
+      <div className="container-page flex flex-col gap-8 py-10 lg:flex-row lg:items-center lg:justify-between">
         {/* brand */}
         <div>
           <Logo />
           <p className="mt-4 text-sm text-muted">{site.college}, Bhimavaram</p>
-          <EmailLink
-            className="mt-1 inline-block text-sm font-medium text-google-blue-dark hover:underline"
-          >
+          <EmailLink className="mt-1 inline-block text-sm font-medium text-google-blue-dark hover:underline">
             {site.email}
           </EmailLink>
         </div>
 
-        {/* quick links */}
-        <div>
-          <h4 className="text-sm font-semibold text-ink">Explore</h4>
-          <ul className="mt-4 space-y-2.5">
-            {navLinks.map((l) => (
-              <li key={l.href}>
-                <Link
-                  href={l.href}
-                  className="text-sm text-muted transition-colors hover:text-ink"
-                >
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-            <li>
-              <Link
-                href="/contactus"
-                className="text-sm text-muted transition-colors hover:text-ink"
-              >
-                Join us
-              </Link>
-            </li>
-          </ul>
-        </div>
+        <div className="space-y-4 lg:text-right">
+          {/* quick links, side by side */}
+          <nav aria-label="Footer">
+            <ul className="flex flex-wrap gap-x-7 gap-y-3 lg:justify-end">
+              {[...navLinks, { label: "Join us", href: "/contactus" }].map((l) => (
+                <li key={l.label}>
+                  <Link href={l.href} className="font-medium text-ink-soft transition-colors hover:text-google-blue-dark">{l.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-        {/* social */}
-        {socialLinks.length > 0 && (
-          <div>
-            <h4 className="text-sm font-semibold text-ink">Follow us</h4>
-            <ul className="mt-4 space-y-2.5">
+          {/* social links show once they are filled in */}
+          {socialLinks.length > 0 && (
+            <ul className="flex flex-wrap gap-x-7 gap-y-3 lg:justify-end">
               {socialLinks.map(([name, href]) => (
                 <li key={name}>
                   <a href={href} target="_blank" rel="noreferrer" className="text-sm text-muted transition-colors hover:text-ink">{name}</a>
                 </li>
               ))}
             </ul>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       <div className="container-page overflow-hidden text-center" aria-hidden>
