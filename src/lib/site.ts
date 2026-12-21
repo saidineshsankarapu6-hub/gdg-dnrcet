@@ -151,6 +151,22 @@ export const teams: Team[] = [
       { name: "To be announced", role: "Member" },
     ],
   },
+  {
+    slug: "social-media", name: "Social Media Team", color: "blue", logo: "instagram",
+    members: [
+      { name: "To be announced", role: "Social Media Lead" },
+      { name: "To be announced", role: "Co-Lead" },
+      { name: "To be announced", role: "Member" },
+    ],
+  },
+  {
+    slug: "public-relations", name: "Public Relations Team", color: "red", logo: "gmail",
+    members: [
+      { name: "To be announced", role: "Public Relations Lead" },
+      { name: "To be announced", role: "Co-Lead" },
+      { name: "To be announced", role: "Member" },
+    ],
+  },
 ];
 
 export type Faq = { q: string; a: string };

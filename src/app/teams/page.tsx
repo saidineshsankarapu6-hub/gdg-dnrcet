@@ -20,7 +20,12 @@ export default function TeamsPage() {
       <section className="container-page py-16">
         <div className="grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-4">
           {teams.map((t, i) => (
-            <Reveal key={t.slug} delay={(i % 4) * 90}>
+            <Reveal
+              key={t.slug}
+              delay={(i % 4) * 90}
+              // when the last row holds two teams, centre them
+              className={teams.length % 4 === 2 && i === teams.length - 2 ? "lg:col-start-2" : ""}
+            >
               <Link href={`/teams/${t.slug}`} className="px-card flex h-full flex-col overflow-hidden rounded-[2rem] border-[3px] border-ink bg-white">
                 <div className={`flex aspect-[4/3] items-center justify-center ${colorMap[t.color].bgTint}`}>
                   {t.logo === "gdg" ? <GdgLogo size={200} className="h-auto w-[46%]" /> : <Brand name={t.logo} className="w-[36%]" />}
