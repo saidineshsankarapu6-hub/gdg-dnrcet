@@ -90,7 +90,7 @@ export type Team = {
 // TODO: replace every "To be announced" with the real person. Add or remove lines freely.
 export const teams: Team[] = [
   {
-    slug: "faculty-coordinators", name: "Faculty Coordinators", color: "blue", logo: "classroom",
+    slug: "faculty-coordinators", name: "Faculty Coordinators", color: "blue", logo: "faculty",
     members: [
       { name: "To be announced", role: "Coordinator" },
       { name: "To be announced", role: "Co-Coordinator" },
@@ -160,7 +160,7 @@ export const teams: Team[] = [
     ],
   },
   {
-    slug: "public-relations", name: "Public Relations Team", color: "red", logo: "gmail",
+    slug: "public-relations", name: "Public Relations Team", color: "red", logo: "megaphone",
     members: [
       { name: "To be announced", role: "Public Relations Lead" },
       { name: "To be announced", role: "Co-Lead" },
