@@ -26,7 +26,7 @@ export async function login(_: LoginState, form: FormData): Promise<LoginState> 
     const n = t && t.until > Date.now() ? t.n + 1 : 1;
     tries.set(ip, { n, until: Date.now() + LOCK_MS });
     await new Promise((r) => setTimeout(r, 800));
-    return { error: "Wrong username or password." };
+    return { error: "Wrong email or password." };
   }
 
   tries.delete(ip);

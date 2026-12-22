@@ -11,8 +11,8 @@ export default function LoginForm() {
   return (
     <form action={action} className="space-y-4">
       <div>
-        <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-ink-soft">Username</label>
-        <input id="username" name="username" required autoComplete="username" className={input} />
+        <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-ink-soft">Email</label>
+        <input id="username" name="username" required autoComplete="username" inputMode="email" className={input} />
       </div>
       <div>
         <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-ink-soft">Password</label>
