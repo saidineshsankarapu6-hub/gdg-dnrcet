@@ -8,6 +8,7 @@
 
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -67,6 +68,7 @@ export async function getAdmin(): Promise<string | null> {
   if (!s || !value) return null;
   const [payload, mac] = value.split(".");
   if (!payload || !mac || !same(Buffer.from(mac), Buffer.from(sign(payload, s.secret)))) return null;
+  await io(); // the expiry check reads the clock, so it must run per request
   try {
     const data = JSON.parse(Buffer.from(payload, "base64url").toString());
     return data.u === s.username && data.exp > Date.now() ? s.username : null;

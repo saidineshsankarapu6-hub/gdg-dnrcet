@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { colorMap } from "@/lib/colors";
 import { formatWhen, splitEvents } from "@/lib/event-format";
+import { RETRY, shrinkImage } from "@/lib/shrink-image";
 import type { EventItem } from "@/lib/site";
 import { deleteEvent, saveEvent } from "./events-actions";
 
@@ -11,22 +12,6 @@ const input =
   "w-full rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition-shadow placeholder:text-muted/70 focus:border-google-blue focus:ring-4 focus:ring-blue-tint";
 const label = "mb-1.5 block text-sm font-medium text-ink-soft";
 const card = "rounded-[1.75rem] border-[3px] border-ink bg-white shadow-[0_6px_0_var(--color-ink)]";
-
-/** Shrinks a photo to at most 1600px wide/high so it uploads and loads fast. */
-async function shrink(file: File): Promise<File> {
-  const bmp = await createImageBitmap(file);
-  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bmp.width * k);
-  canvas.height = Math.round(bmp.height * k);
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  bmp.close();
-  const toBlob = (type: string) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, 0.85));
-  let blob = await toBlob("image/webp");
-  if (!blob || blob.type !== "image/webp") blob = await toBlob("image/jpeg");
-  if (!blob) throw new Error("bad image");
-  return new File([blob], blob.type === "image/webp" ? "photo.webp" : "photo.jpg", { type: blob.type });
-}
 
 type Draft = Partial<EventItem>;
 
@@ -50,7 +35,7 @@ export default function EventsManager({ events, canSave }: { events: EventItem[]
   async function pickPhoto(file?: File) {
     if (!file) return;
     try {
-      const small = await shrink(file);
+      const small = await shrinkImage(file, { max: 1280, targetBytes: 250_000 });
       setPhoto({ file: small, url: URL.createObjectURL(small) });
       setRemovePhoto(false);
       setError("");
@@ -66,9 +51,13 @@ export default function EventsManager({ events, canSave }: { events: EventItem[]
     if (photo) fd.set("image", photo.file);
     if (removePhoto) fd.set("removeImage", "1");
     start(async () => {
-      const r = await saveEvent(undefined, fd);
-      if (r?.ok) setDraft(null);
-      else setError(r?.error ?? "Could not save.");
+      try {
+        const r = await saveEvent(undefined, fd);
+        if (r?.ok) setDraft(null);
+        else setError(r?.error ?? "Could not save.");
+      } catch {
+        setError(RETRY);
+      }
     });
   }
 
@@ -76,10 +65,14 @@ export default function EventsManager({ events, canSave }: { events: EventItem[]
     if (!confirm(`Delete "${ev.title}"? This cannot be undone.`)) return;
     setBusyId(ev.id);
     start(async () => {
-      const r = await deleteEvent(ev.id);
+      try {
+        const r = await deleteEvent(ev.id);
+        if (!r?.ok) alert(r?.error ?? "Could not delete.");
+        else if (draft?.id === ev.id) setDraft(null);
+      } catch {
+        alert(RETRY);
+      }
       setBusyId(null);
-      if (!r?.ok) alert(r?.error ?? "Could not delete.");
-      else if (draft?.id === ev.id) setDraft(null);
     });
   }
 

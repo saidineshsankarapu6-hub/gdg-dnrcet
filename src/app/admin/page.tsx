@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/admin";
-import { getEvents } from "@/lib/events";
+import { readEvents } from "@/lib/events";
 import { canSave } from "@/lib/store";
 import EventsManager from "./EventsManager";
 import { logout } from "./actions";
@@ -23,7 +23,7 @@ async function Dashboard() {
         </form>
       </div>
 
-      <EventsManager events={await getEvents()} canSave={canSave()} />
+      <EventsManager events={await readEvents()} canSave={canSave()} />
     </>
   );
 }

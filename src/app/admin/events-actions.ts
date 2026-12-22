@@ -3,16 +3,15 @@
 import { randomBytes } from "node:crypto";
 import { updateTag } from "next/cache";
 import { getAdmin } from "@/lib/admin";
-import { EVENTS_FILE, EVENTS_TAG } from "@/lib/events";
-import { events as starterEvents, type EventItem } from "@/lib/site";
-import { canSave, deleteImage, readJson, saveImage, writeJson } from "@/lib/store";
+import { EVENTS_FILE, EVENTS_TAG, readEvents } from "@/lib/events";
+import type { EventItem } from "@/lib/site";
+import { canSave, saveImage, sweepImages, writeJson } from "@/lib/store";
 
 export type EventFormState = { ok?: boolean; error?: string } | undefined;
 
 const COLORS = ["blue", "red", "yellow", "green"] as const;
 const NOT_CONNECTED = "Saving is not switched on yet: connect a Blob store in Vercel (see setup steps).";
 
-const current = async () => (await readJson<EventItem[]>(EVENTS_FILE)) ?? starterEvents;
 const text = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max);
 
 export async function saveEvent(_: EventFormState, form: FormData): Promise<EventFormState> {
@@ -32,7 +31,7 @@ export async function saveEvent(_: EventFormState, form: FormData): Promise<Even
   if (time && !/^\d{2}:\d{2}$/.test(time)) return { error: "Please pick a valid time." };
   if (link && !/^https?:\/\/\S+$/.test(link)) return { error: "The link should start with https://" };
 
-  const list = await current();
+  const list = await readEvents();
   const id = text(form, "id", 40);
   const old = id ? list.find((e) => e.id === id) : undefined;
   if (id && !old) return { error: "This event was already deleted." };
@@ -58,13 +57,14 @@ export async function saveEvent(_: EventFormState, form: FormData): Promise<Even
     ...(link && { link }),
   };
 
+  const next = old ? list.map((e) => (e.id === old.id ? event : e)) : [event, ...list];
   try {
-    await writeJson(EVENTS_FILE, old ? list.map((e) => (e.id === old.id ? event : e)) : [event, ...list]);
+    await writeJson(EVENTS_FILE, next);
   } catch {
-    if (image !== old?.image) await deleteImage(image);
+    await sweepImages("events", list.map((e) => e.image)); // drop the photo that was just uploaded
     return { error: "Could not save. Please try again." };
   }
-  if (old?.image && old.image !== image) await deleteImage(old.image);
+  await sweepImages("events", next.map((e) => e.image)); // frees replaced or removed photos
   updateTag(EVENTS_TAG);
   return { ok: true };
 }
@@ -72,15 +72,15 @@ export async function saveEvent(_: EventFormState, form: FormData): Promise<Even
 export async function deleteEvent(id: string): Promise<EventFormState> {
   if (!(await getAdmin())) return { error: "Please sign in again." };
   if (!canSave()) return { error: NOT_CONNECTED };
-  const list = await current();
-  const gone = list.find((e) => e.id === id);
-  if (!gone) return { ok: true };
+  const list = await readEvents();
+  if (!list.some((e) => e.id === id)) return { ok: true };
+  const next = list.filter((e) => e.id !== id);
   try {
-    await writeJson(EVENTS_FILE, list.filter((e) => e.id !== id));
+    await writeJson(EVENTS_FILE, next);
   } catch {
     return { error: "Could not delete. Please try again." };
   }
-  await deleteImage(gone.image);
+  await sweepImages("events", next.map((e) => e.image)); // frees the deleted event's photo
   updateTag(EVENTS_TAG);
   return { ok: true };
 }

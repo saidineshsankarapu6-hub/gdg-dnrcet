@@ -1,12 +1,16 @@
 // Where admin changes are saved.
 // - Live site: Vercel Blob (free), switched on by the BLOB_READ_WRITE_TOKEN setting
 //   that Vercel adds when a Blob store is connected to the project.
-// - On this computer without that setting: the .data folder (ignored by git).
+// - On this computer: the .data folder (ignored by git), when LOCAL_STORE=1.
+//
+// Blob serves an overwritten file's old copy for a while, so data is never
+// overwritten: every save is a new file, the newest one wins, and older ones
+// are deleted straight away so they don't use up storage.
 
 import { randomBytes } from "node:crypto";
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { del, get, put } from "@vercel/blob";
+import { del, list, put } from "@vercel/blob";
 
 const LOCAL = path.join(process.cwd(), ".data");
 const blobOn = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
@@ -16,13 +20,24 @@ export function canSave() {
   return blobOn() || process.env.LOCAL_STORE === "1";
 }
 
+export type Folder = "events" | "team";
+
+const base = (name: string) => name.replace(/\.json$/, "");
+
+/** All saved versions of a data file, newest first. */
+async function versions(name: string) {
+  const { blobs } = await list({ prefix: `data/${base(name)}/`, limit: 1000 });
+  return blobs.sort((a, b) => (a.pathname < b.pathname ? 1 : -1));
+}
+
 export async function readJson<T>(name: string): Promise<T | null> {
   try {
     if (blobOn()) {
-      // skip the CDN copy so a fresh save is read straight away
-      const res = await get(`data/${name}`, { access: "public", useCache: false });
-      if (!res) return null;
-      return JSON.parse(await new Response(res.stream).text()) as T;
+      const [latest] = await versions(name);
+      if (!latest) return null;
+      // every version has its own address, so a cached copy is never out of date
+      const res = await fetch(latest.url, { cache: "no-store" });
+      return res.ok ? ((await res.json()) as T) : null;
     }
     return JSON.parse(await readFile(path.join(LOCAL, name), "utf8")) as T;
   } catch {
@@ -31,15 +46,24 @@ export async function readJson<T>(name: string): Promise<T | null> {
 }
 
 export async function writeJson(name: string, data: unknown) {
-  const body = JSON.stringify(data, null, 2);
+  const body = JSON.stringify(data); // minified: no spaces or line breaks
   if (blobOn()) {
-    await put(`data/${name}`, body, {
+    const pathname = `data/${base(name)}/${String(Date.now()).padStart(15, "0")}-${randomBytes(3).toString("hex")}.json`;
+    await put(pathname, body, {
       access: "public",
-      allowOverwrite: true,
       addRandomSuffix: false,
       contentType: "application/json",
-      cacheControlMaxAge: 60,
+      cacheControlMaxAge: 31536000, // never changes, so it can be cached for good
     });
+    // free the space used by older versions; the one before this save is kept
+    // as a safety copy (a data file is only a few KB)
+    try {
+      const old = (await versions(name)).filter((b) => b.pathname < pathname).slice(1).map((b) => b.url);
+      if (old.length) await del(old);
+    } catch {
+      // they will be removed on the next save
+    }
+    await del(`data/${name}`).catch(() => {}); // the first, single-file format
     return;
   }
   await mkdir(LOCAL, { recursive: true });
@@ -47,41 +71,51 @@ export async function writeJson(name: string, data: unknown) {
 }
 
 const TYPES: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
-export const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const LOCAL_NAME = /^(events|team)-[a-f0-9]{16}\.(webp|jpg|png)$/;
 
 /** Saves a picture and returns the address to show it from. */
-export async function saveImage(file: File, folder: string): Promise<string> {
+export async function saveImage(file: File, folder: Folder): Promise<string> {
   const ext = TYPES[file.type];
   if (!ext) throw new Error("Use a JPG, PNG or WebP picture.");
   if (file.size > MAX_IMAGE_BYTES) throw new Error("That picture is too big.");
   const name = `${randomBytes(8).toString("hex")}.${ext}`;
   if (blobOn()) {
-    const blob = await put(`${folder}/${name}`, file, { access: "public", contentType: file.type, addRandomSuffix: false });
+    const blob = await put(`${folder}/${name}`, file, {
+      access: "public",
+      contentType: file.type,
+      addRandomSuffix: false,
+      cacheControlMaxAge: 31536000,
+    });
     return blob.url;
   }
   await mkdir(path.join(LOCAL, "uploads"), { recursive: true });
-  await writeFile(path.join(LOCAL, "uploads", name), Buffer.from(await file.arrayBuffer()));
-  return `/uploads/${name}`;
+  await writeFile(path.join(LOCAL, "uploads", `${folder}-${name}`), Buffer.from(await file.arrayBuffer()));
+  return `/uploads/${folder}-${name}`;
 }
 
-/** Removes a picture saved by saveImage. Anything else is left alone. */
-export async function deleteImage(url?: string) {
-  if (!url) return;
+/** Deletes every picture in a folder that is not in `keep`, so removed photos free their space. */
+export async function sweepImages(folder: Folder, keep: Iterable<string | undefined>) {
+  const wanted = new Set([...keep].filter(Boolean));
   try {
-    if (url.startsWith("/uploads/")) {
-      const name = path.basename(url);
-      if (/^[a-f0-9]{16}\.(webp|jpg|png)$/.test(name)) await unlink(path.join(LOCAL, "uploads", name));
-    } else if (blobOn() && url.includes(".blob.vercel-storage.com/")) {
-      await del(url);
+    if (blobOn()) {
+      const { blobs } = await list({ prefix: `${folder}/`, limit: 1000 });
+      const unused = blobs.map((b) => b.url).filter((u) => !wanted.has(u));
+      if (unused.length) await del(unused);
+      return;
+    }
+    const files = await readdir(path.join(LOCAL, "uploads")).catch(() => [] as string[]);
+    for (const f of files) {
+      if (f.startsWith(`${folder}-`) && LOCAL_NAME.test(f) && !wanted.has(`/uploads/${f}`)) await unlink(path.join(LOCAL, "uploads", f));
     }
   } catch {
-    // already gone
+    // tried again on the next save
   }
 }
 
 /** For the local /uploads route: reads a picture from the .data folder. */
 export async function readLocalImage(name: string) {
-  if (blobOn() || !/^[a-f0-9]{16}\.(webp|jpg|png)$/.test(name)) return null;
+  if (blobOn() || !LOCAL_NAME.test(name)) return null;
   try {
     const ext = name.split(".").pop()!;
     const type = Object.keys(TYPES).find((t) => TYPES[t] === ext)!;

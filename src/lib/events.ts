@@ -9,6 +9,11 @@ export const EVENTS_FILE = "events.json";
 export async function getEvents(): Promise<EventItem[]> {
   "use cache";
   cacheTag(EVENTS_TAG); // the admin's save refreshes this straight away
-  cacheLife("hours");
+  cacheLife("days"); // a save refreshes it at once; this is only a fallback
+  return readEvents();
+}
+
+/** The saved events, read fresh (for the admin page and saves). */
+export async function readEvents(): Promise<EventItem[]> {
   return (await readJson<EventItem[]>(EVENTS_FILE)) ?? starterEvents;
 }
