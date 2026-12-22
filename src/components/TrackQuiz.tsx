@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { colorMap } from "@/lib/colors";
-import { tracks } from "@/lib/site";
+import { site, tracks } from "@/lib/site";
 import Brand from "./Brand";
 import { trackArt } from "./TrackArt";
 
@@ -36,7 +35,7 @@ export default function TrackQuiz() {
             <p className="text-lg font-semibold">Your track is</p>
             <h3 className="mt-1 text-6xl font-bold md:text-8xl">{track.title}</h3>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/contactus" className="btn-pop rounded-full bg-white px-8 py-3.5 font-semibold text-ink">Join us</Link>
+              <a href={site.joinUrl} target="_blank" rel="noopener noreferrer" className="btn-pop rounded-full bg-white px-8 py-3.5 font-semibold text-ink">Join us</a>
               <button onClick={() => setPicks([])} className="btn-pop rounded-full bg-ink px-8 py-3.5 font-semibold text-white">Try again</button>
             </div>
           </div>

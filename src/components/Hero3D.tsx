@@ -36,12 +36,14 @@ export default function Hero3D() {
           Grow <span className="gdg-text">together.</span>
         </h1>
         <div className="animate-rise mt-9 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start [animation-delay:0.2s]">
-          <Link
-            href="/contactus"
+          <a
+            href={site.joinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
             className="w-full btn-pop rounded-full bg-google-blue-dark px-9 py-4 text-center font-semibold text-white sm:w-auto"
           >
             Join us
-          </Link>
+          </a>
           <Link
             href="/events"
             className="w-full btn-pop rounded-full bg-white px-9 py-4 text-center font-semibold text-ink sm:w-auto"

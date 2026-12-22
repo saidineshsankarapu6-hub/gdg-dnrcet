@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import GdgLogo from "./GdgLogo";
 import { site } from "@/lib/site";
 import { useOnScreen } from "@/lib/useOnScreen";
@@ -115,9 +114,9 @@ export default function Journey3D() {
               <br />
               {site.collegeShort}
             </h3>
-            <Link href="/contactus" className="mt-6 block btn-pop rounded-full bg-google-blue-dark px-6 py-3.5 text-center text-sm font-semibold text-white">
+            <a href={site.joinUrl} target="_blank" rel="noopener noreferrer" className="mt-6 block btn-pop rounded-full bg-google-blue-dark px-6 py-3.5 text-center text-sm font-semibold text-white">
               Join us →
-            </Link>
+            </a>
           </div>
         </div>
       </div>

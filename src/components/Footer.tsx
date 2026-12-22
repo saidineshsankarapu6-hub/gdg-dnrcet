@@ -21,11 +21,14 @@ export default function Footer() {
           {/* quick links, side by side */}
           <nav aria-label="Footer">
             <ul className="flex flex-wrap gap-x-7 gap-y-3 lg:justify-end">
-              {[...navLinks, { label: "Join us", href: "/contactus" }].map((l) => (
+              {navLinks.map((l) => (
                 <li key={l.label}>
                   <Link href={l.href} className="font-medium text-ink-soft transition-colors hover:text-google-blue-dark">{l.label}</Link>
                 </li>
               ))}
+              <li>
+                <a href={site.joinUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-ink-soft transition-colors hover:text-google-blue-dark">Join us</a>
+              </li>
             </ul>
           </nav>
 

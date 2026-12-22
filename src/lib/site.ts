@@ -9,6 +9,8 @@ export const site = {
   college: "DNR College of Engineering & Technology",
   collegeShort: "DNRCET",
   location: "Balusumudi, Bhimavaram, Andhra Pradesh – 534201",
+  // every "Join us" button opens the chapter page on GDG Community
+  joinUrl: "https://gdg.community.dev/gdg-on-campus-dnr-college-of-engineering-technology-bhimavaram-india/",
   tagline: "A student-led developer community, powered by Google.",
   blurb: "Learn, build and grow with Google technologies — together.",
   // TODO: replace with the chapter's real handles/email
