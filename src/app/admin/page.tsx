@@ -5,6 +5,8 @@ import { readEventsVersioned } from "@/lib/events";
 import { canSave } from "@/lib/store";
 import EventsManager from "./EventsManager";
 import TeamsManager from "./TeamsManager";
+import GalleryManager from "./GalleryManager";
+import { readGalleryVersioned } from "@/lib/gallery";
 import { readTeamsVersioned } from "@/lib/teams";
 import { logout } from "./actions";
 
@@ -27,6 +29,7 @@ async function Dashboard() {
 
       <EventsManager {...await readEventsVersioned()} canSave={canSave()} />
       <TeamsManager {...await readTeamsVersioned()} canSave={canSave()} />
+      <GalleryManager {...await readGalleryVersioned()} canSave={canSave()} />
     </>
   );
 }

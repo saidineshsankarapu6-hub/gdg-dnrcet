@@ -20,7 +20,7 @@ export function canSave() {
   return blobOn() || process.env.LOCAL_STORE === "1";
 }
 
-export type Folder = "events" | "team";
+export type Folder = "events" | "team" | "gallery";
 
 const base = (name: string) => name.replace(/\.json$/, "");
 
@@ -96,7 +96,7 @@ export async function writeJson(name: string, data: unknown, before?: Versioned<
 
 const TYPES: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
-const LOCAL_NAME = /^(events|team)-[a-f0-9]{16}\.(webp|jpg|png)$/;
+const LOCAL_NAME = /^(events|team|gallery)-[a-f0-9]{16}\.(webp|jpg|png)$/;
 
 /** Saves a picture and returns the address to show it from. */
 export async function saveImage(file: File, folder: Folder): Promise<string> {

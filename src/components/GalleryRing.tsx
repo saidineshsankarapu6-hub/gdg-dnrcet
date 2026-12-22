@@ -2,12 +2,13 @@
 
 import { useEffect, useRef } from "react";
 import { colorMap, type ColorKey } from "@/lib/colors";
+import type { GalleryItem } from "@/lib/site";
 import { useOnScreen } from "@/lib/useOnScreen";
 import Brand, { type BrandKey } from "./Brand";
 import { IconRocket, IconSpark, IconTrophy, IconUsers } from "./Icons";
 
-// Placeholder tiles: swap the icon for a real photo later.
-const tiles: { label: string; color: ColorKey; Icon?: typeof IconRocket; brand?: BrandKey }[] = [
+// Placeholder tiles, shown until the admin adds photos.
+const placeholders: { label: string; color: ColorKey; Icon?: typeof IconRocket; brand?: BrandKey }[] = [
   { label: "Launch", color: "blue", Icon: IconRocket },
   { label: "Web Workshop", color: "red", brand: "chrome" },
   { label: "Study Jam", color: "yellow", Icon: IconSpark },
@@ -17,11 +18,14 @@ const tiles: { label: string; color: ColorKey; Icon?: typeof IconRocket; brand?:
   { label: "Cloud Lab", color: "green", brand: "cloud" },
   { label: "App Day", color: "yellow", brand: "android" },
 ];
-const STEP = 360 / tiles.length;
 const DRIFT = -0.012; // degrees per ms
 
 /** A 3D ring of tiles: spins by itself, and can be dragged or stepped. */
-export default function GalleryRing() {
+export default function GalleryRing({ photos = [] }: { photos?: GalleryItem[] }) {
+  const count = photos.length || placeholders.length;
+  const STEP = 360 / count;
+  // ring size (in tile widths): wide enough that the tiles never overlap
+  const R = count < 3 ? 1.4 : Math.max(1.4, 0.62 / Math.tan(Math.PI / count)).toFixed(2);
   const box = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const s = useRef({ angle: 0, target: null as number | null, hold: 0, v: DRIFT, drag: false, x: 0 });
@@ -44,12 +48,12 @@ export default function GalleryRing() {
         r.v += (DRIFT - r.v) * Math.min(1, dt * 0.002);
         r.angle += r.v * dt;
       }
-      if (ring.current) ring.current.style.transform = `translateZ(calc(var(--w) * -1.4)) rotateY(${r.angle}deg)`;
+      if (ring.current) ring.current.style.transform = `translateZ(calc(var(--w) * -${R})) rotateY(${r.angle}deg)`;
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [active]);
+  }, [active, R]);
 
   const go = (d: number) => {
     const r = s.current;
@@ -78,11 +82,24 @@ export default function GalleryRing() {
         onPointerCancel={end}
       >
         <div ref={ring} className="relative h-[calc(var(--w)*1.25)] w-[var(--w)] [transform-style:preserve-3d]">
-          {tiles.map(({ label, color, Icon, brand }, i) => (
+          {photos.map(({ id, title, color, image }, i) => (
+            <figure
+              key={id}
+              className={`absolute inset-0 overflow-hidden rounded-[2rem] border-[3px] border-ink [backface-visibility:hidden] ${colorMap[color].bg}`}
+              style={{ transform: `rotateY(${i * STEP}deg) translateZ(calc(var(--w) * ${R}))` }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- photos come from the admin's storage */}
+              <img src={image} alt={title} draggable={false} className="pointer-events-none h-full w-full object-cover" />
+              <figcaption className={`absolute bottom-4 left-4 right-4 truncate rounded-full border-[3px] border-ink px-4 py-1.5 font-display text-base font-bold md:text-xl ${colorMap[color].bg} ${color === "yellow" ? "text-ink" : "text-white"}`}>
+                {title}
+              </figcaption>
+            </figure>
+          ))}
+          {!photos.length && placeholders.map(({ label, color, Icon, brand }, i) => (
             <figure
               key={label}
               className={`panel-grid absolute inset-0 flex flex-col justify-between rounded-[2rem] border-[3px] border-ink p-6 [backface-visibility:hidden] ${colorMap[color].bg} ${color === "yellow" ? "text-ink" : "text-white"}`}
-              style={{ transform: `rotateY(${i * STEP}deg) translateZ(calc(var(--w) * 1.4))` }}
+              style={{ transform: `rotateY(${i * STEP}deg) translateZ(calc(var(--w) * ${R}))` }}
             >
               {brand && <Brand name={brand} mono className="mx-auto mt-[16%] h-[42%] w-[42%]" />}
               {Icon && <Icon className="mx-auto mt-[12%] h-1/2 w-1/2" />}

@@ -82,6 +82,14 @@ export const events: EventItem[] = [
   { id: "cloud-study-jam", title: "Cloud Study Jam", date: "Date coming soon", status: "upcoming", color: "yellow" },
 ];
 
+// A gallery photo, added from the admin page.
+export type GalleryItem = {
+  id: string;
+  title: string; // short caption, e.g. "Web Workshop"
+  color: "blue" | "red" | "yellow" | "green";
+  image: string; // photo address
+};
+
 // To show a photo, put it in public/team/ and add photo: "/team/file.jpg".
 export type Member = { name: string; role: string; photo?: string };
 export type Team = {
