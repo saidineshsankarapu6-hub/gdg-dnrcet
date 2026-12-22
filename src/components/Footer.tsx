@@ -10,7 +10,8 @@ export default function Footer() {
       <div className="container-page flex flex-col gap-8 py-10 lg:flex-row lg:items-center lg:justify-between">
         {/* brand */}
         <div>
-          <Logo />
+          {/* the footer logo is the only way in to the admin sign-in */}
+          <Logo href="/admin/login" />
           <p className="mt-4 text-sm text-muted">{site.college}, Bhimavaram</p>
           <EmailLink className="mt-1 inline-block text-sm font-medium text-google-blue-dark hover:underline">
             {site.email}
