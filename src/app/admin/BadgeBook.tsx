@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { download, photoToText, textToPhoto, useDeviceList } from "./device-store";
+import { useEditorScroll } from "./use-editor-scroll";
 
 const card = "rounded-[1.75rem] border-[3px] border-ink bg-white shadow-[0_6px_0_var(--color-ink)]";
 export const field = "w-full rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition-shadow placeholder:text-muted/70 focus:border-google-blue focus:ring-4 focus:ring-blue-tint";
@@ -57,6 +58,7 @@ export default function BadgeBook<T extends Saved>(props: {
   const [busy, start] = useTransition();
   const set = (p: Partial<T>) => setDraft((d) => (d ? { ...d, ...p } : d));
   const isNew = draft ? !list.some((b) => b.id === draft.id) : false;
+  const editorRef = useEditorScroll<HTMLDivElement>(draft ? (isNew ? "new" : draft.id) : null);
 
   function open(b?: T) {
     setDraft(b ? { ...b } : ({ ...props.blank(), id: crypto.randomUUID().slice(0, 12) } as T));
@@ -98,6 +100,36 @@ export default function BadgeBook<T extends Saved>(props: {
     });
   }
 
+
+  // the editor opens where the item is in the list (a new one: at the top)
+  const editor = draft && (
+    <div ref={editorRef} className={`${card} scroll-mt-52 md:scroll-mt-44 grid items-center gap-8 p-6 md:p-8 lg:grid-cols-2 lg:gap-12`}>
+      {props.frame(<Picture badge={draft} render={render} scale={0.6} alt={`${noun} badge preview`} />)}
+      <div className="mx-auto w-full max-w-md space-y-5">
+        <h4 className="text-xl font-bold text-ink">{isNew ? "New badge" : "Edit badge"}</h4>
+        <div>
+          <label htmlFor={`${noun}-name`} className={fieldLabel}>Name</label>
+          <input id={`${noun}-name`} className={field} maxLength={26} placeholder="Full name" value={draft.name} onChange={(e) => set({ name: e.target.value } as Partial<T>)} />
+        </div>
+        {props.fields(draft, set, setPhotoFrom)}
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="btn-pop cursor-pointer rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-ink focus-within:ring-4 focus-within:ring-blue-tint">
+            {draft.photo ? "Change photo" : "Add photo"}
+            <input type="file" accept="image/*" aria-label={`Photo for the ${noun} badge`} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhotoFrom(f); e.target.value = ""; }} />
+          </label>
+          {draft.photo && (
+            <button type="button" onClick={() => set({ photo: undefined } as Partial<T>)} className="text-sm font-semibold text-google-red hover:underline">Remove photo</button>
+          )}
+        </div>
+        {error && <p role="alert" className="rounded-xl bg-red-tint px-4 py-3 text-sm font-medium text-google-red">{error}</p>}
+        <div className="flex flex-wrap gap-3">
+          <button onClick={keep} disabled={busy} className="btn-pop rounded-full bg-google-blue-dark px-7 py-3 font-semibold text-white disabled:opacity-70">Save badge</button>
+          <button onClick={() => get(draft)} disabled={busy} className="btn-pop rounded-full bg-white px-6 py-3 font-semibold text-ink disabled:opacity-70">Download</button>
+          <button onClick={() => setDraft(null)} className="rounded-full px-5 py-3 font-semibold text-ink hover:bg-surface-2">Cancel</button>
+        </div>
+      </div>
+    </div>
+  );
   return (
     <div className="mt-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -112,38 +144,11 @@ export default function BadgeBook<T extends Saved>(props: {
         )}
       </div>
 
-      {draft && (
-        <div className={`${card} mt-6 grid items-center gap-8 p-6 md:p-8 lg:grid-cols-2 lg:gap-12`}>
-          {props.frame(<Picture badge={draft} render={render} scale={0.6} alt={`${noun} badge preview`} />)}
-          <div className="mx-auto w-full max-w-md space-y-5">
-            <h4 className="text-xl font-bold text-ink">{isNew ? "New badge" : "Edit badge"}</h4>
-            <div>
-              <label htmlFor={`${noun}-name`} className={fieldLabel}>Name</label>
-              <input id={`${noun}-name`} className={field} maxLength={26} placeholder="Full name" value={draft.name} onChange={(e) => set({ name: e.target.value } as Partial<T>)} />
-            </div>
-            {props.fields(draft, set, setPhotoFrom)}
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="btn-pop cursor-pointer rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-ink focus-within:ring-4 focus-within:ring-blue-tint">
-                {draft.photo ? "Change photo" : "Add photo"}
-                <input type="file" accept="image/*" aria-label={`Photo for the ${noun} badge`} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhotoFrom(f); e.target.value = ""; }} />
-              </label>
-              {draft.photo && (
-                <button type="button" onClick={() => set({ photo: undefined } as Partial<T>)} className="text-sm font-semibold text-google-red hover:underline">Remove photo</button>
-              )}
-            </div>
-            {error && <p role="alert" className="rounded-xl bg-red-tint px-4 py-3 text-sm font-medium text-google-red">{error}</p>}
-            <div className="flex flex-wrap gap-3">
-              <button onClick={keep} disabled={busy} className="btn-pop rounded-full bg-google-blue-dark px-7 py-3 font-semibold text-white disabled:opacity-70">Save badge</button>
-              <button onClick={() => get(draft)} disabled={busy} className="btn-pop rounded-full bg-white px-6 py-3 font-semibold text-ink disabled:opacity-70">Download</button>
-              <button onClick={() => setDraft(null)} className="rounded-full px-5 py-3 font-semibold text-ink hover:bg-surface-2">Cancel</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {draft && isNew && <div className="mt-6">{editor}</div>}
 
       {list.length > 0 ? (
         <ul className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {list.map((b) => (
+          {list.map((b) => draft?.id === b.id ? <li key={b.id} className="col-span-2 md:col-span-3 lg:col-span-4">{editor}</li> : (
             <li key={b.id} className={`${card} flex flex-col p-3 md:p-4`}>
               <Picture badge={b} render={render} scale={0.3} alt={`${noun} badge for ${b.name}`} className="shadow-[0_8px_18px_rgba(32,33,36,0.22)]" />
               <p className="mt-3 truncate font-display font-bold text-ink">{b.name}</p>

@@ -7,6 +7,7 @@ import { colorMap } from "@/lib/colors";
 import { RETRY, shrinkImage } from "@/lib/shrink-image";
 import type { Team } from "@/lib/site";
 import { deleteTeam, moveTeam, saveTeam, type TeamResult } from "./teams-actions";
+import { useEditorScroll } from "./use-editor-scroll";
 
 const COLORS = ["blue", "red", "yellow", "green"] as const;
 const LOGOS: (BrandKey | "gdg")[] = ["gdg", ...brandKeys];
@@ -39,6 +40,7 @@ export default function TeamsManager(props: { teams: Team[]; version: string; ca
   const teams = saved?.teams ?? props.teams;
   const version = saved?.version ?? props.version;
   const [draft, setDraft] = useState<Draft | null>(null);
+  const editorRef = useEditorScroll<HTMLFormElement>(draft ? draft.slug || "new" : null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -110,6 +112,84 @@ export default function TeamsManager(props: { teams: Team[]; version: string; ca
     });
   }
 
+  // the editor opens where the team is in the list (a new team: at the top)
+  const editor = draft && (
+    <form onSubmit={submit} ref={editorRef} className={`${card} grid scroll-mt-52 gap-6 p-6 md:scroll-mt-44 md:p-8`}>
+      <h3 className="text-xl font-bold text-ink">{draft.slug ? "Edit team" : "New team"}</h3>
+
+      <div className="grid gap-5 md:grid-cols-2">
+        <div>
+          <label htmlFor="tm-name" className={label}>Team name</label>
+          <input id="tm-name" required maxLength={60} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Web Team" className={input} />
+        </div>
+        <fieldset>
+          <legend className={label}>Colour</legend>
+          <div className="flex gap-3">
+            {COLORS.map((c) => (
+              <button key={c} type="button" aria-label={c} aria-pressed={draft.color === c} onClick={() => setDraft({ ...draft, color: c })}
+                className={`h-10 w-10 rounded-full border-[3px] ${colorMap[c].bg} ${draft.color === c ? "border-ink ring-2 ring-white" : "border-transparent"}`} />
+            ))}
+          </div>
+        </fieldset>
+      </div>
+
+      <fieldset>
+        <legend className={label}>Icon</legend>
+        <div className="flex flex-wrap gap-2">
+          {LOGOS.map((l) => (
+            <button key={l} type="button" aria-label={l} aria-pressed={draft.logo === l} onClick={() => setDraft({ ...draft, logo: l })}
+              className={`flex h-12 w-12 items-center justify-center rounded-xl border-2 ${draft.logo === l ? `border-ink ${colorMap[draft.color].bgTint}` : "border-line bg-white hover:border-ink"}`}>
+              <Logo logo={l} className="w-7" />
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend className={label}>Members</legend>
+        <ul className="grid gap-3">
+          {draft.rows.map((r, i) => (
+            <li key={r.key} className="grid grid-cols-[4rem_1fr] items-center gap-3 rounded-2xl border border-line p-3 md:flex">
+              <label className={`relative h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 border-ink ${colorMap[draft.color].bgTint}`} title="Choose photo">
+                <Avatar src={r.preview ?? r.photo} color={draft.color} />
+                <input type="file" accept="image/*" className="sr-only" aria-label={`Photo for member ${i + 1}`} onChange={(e) => pickPhoto(r.key, e.target.files?.[0])} />
+              </label>
+              {/* phone: name and role stacked beside the photo; computer: one line */}
+              <div className="grid gap-2 md:flex md:flex-1 md:gap-3">
+              <input required maxLength={60} value={r.name} onChange={(e) => setRow(r.key, { name: e.target.value })} placeholder="Name" aria-label={`Name of member ${i + 1}`} className={`${input} md:flex-1`} />
+              <input maxLength={60} value={r.role} onChange={(e) => setRow(r.key, { role: e.target.value })} placeholder="Role" aria-label={`Role of member ${i + 1}`} className={`${input} md:flex-1`} />
+              </div>
+              <div className="col-span-2 flex justify-end gap-1 md:col-auto">
+                {(r.photo || r.file) && (
+                  <button type="button" onClick={() => setRow(r.key, { photo: undefined, file: undefined, preview: undefined })} className="rounded-full px-3 py-2 text-xs font-semibold text-muted hover:bg-surface-2">
+                    No photo
+                  </button>
+                )}
+                <button type="button" aria-label={`Remove member ${i + 1}`} onClick={() => setDraft({ ...draft, rows: draft.rows.filter((x) => x.key !== r.key) })}
+                  className="rounded-full px-3 py-2 text-sm font-semibold text-google-red hover:bg-red-tint">
+                  Remove
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={() => setDraft({ ...draft, rows: [...draft.rows, { key: key(), name: "", role: "Member" }] })}
+          className="mt-3 rounded-full border-2 border-dashed border-ink px-5 py-2.5 text-sm font-semibold text-ink hover:bg-blue-tint">
+          + Add member
+        </button>
+      </fieldset>
+
+      {error && <p role="alert" className="rounded-xl bg-red-tint px-4 py-3 text-sm font-medium text-google-red">{error}</p>}
+
+      <div className="flex gap-3">
+        <button type="submit" disabled={pending} className="btn-pop rounded-full bg-google-blue-dark px-8 py-3.5 font-semibold text-white disabled:opacity-70">
+          {pending ? "Saving…" : "Save team"}
+        </button>
+        <button type="button" onClick={() => setDraft(null)} className="rounded-full px-6 py-3.5 font-semibold text-ink hover:bg-surface-2">Cancel</button>
+      </div>
+    </form>
+  );
+
   return (
     <section className="mt-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -126,85 +206,10 @@ export default function TeamsManager(props: { teams: Team[]; version: string; ca
         </p>
       )}
 
-      {draft && (
-        <form onSubmit={submit} className={`${card} mt-6 grid gap-6 p-6 md:p-8`}>
-          <h3 className="text-xl font-bold text-ink">{draft.slug ? "Edit team" : "New team"}</h3>
-
-          <div className="grid gap-5 md:grid-cols-2">
-            <div>
-              <label htmlFor="tm-name" className={label}>Team name</label>
-              <input id="tm-name" required maxLength={60} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Web Team" className={input} />
-            </div>
-            <fieldset>
-              <legend className={label}>Colour</legend>
-              <div className="flex gap-3">
-                {COLORS.map((c) => (
-                  <button key={c} type="button" aria-label={c} aria-pressed={draft.color === c} onClick={() => setDraft({ ...draft, color: c })}
-                    className={`h-10 w-10 rounded-full border-[3px] ${colorMap[c].bg} ${draft.color === c ? "border-ink ring-2 ring-white" : "border-transparent"}`} />
-                ))}
-              </div>
-            </fieldset>
-          </div>
-
-          <fieldset>
-            <legend className={label}>Icon</legend>
-            <div className="flex flex-wrap gap-2">
-              {LOGOS.map((l) => (
-                <button key={l} type="button" aria-label={l} aria-pressed={draft.logo === l} onClick={() => setDraft({ ...draft, logo: l })}
-                  className={`flex h-12 w-12 items-center justify-center rounded-xl border-2 ${draft.logo === l ? `border-ink ${colorMap[draft.color].bgTint}` : "border-line bg-white hover:border-ink"}`}>
-                  <Logo logo={l} className="w-7" />
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend className={label}>Members</legend>
-            <ul className="grid gap-3">
-              {draft.rows.map((r, i) => (
-                <li key={r.key} className="grid grid-cols-[4rem_1fr] items-center gap-3 rounded-2xl border border-line p-3 md:flex">
-                  <label className={`relative h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 border-ink ${colorMap[draft.color].bgTint}`} title="Choose photo">
-                    <Avatar src={r.preview ?? r.photo} color={draft.color} />
-                    <input type="file" accept="image/*" className="sr-only" aria-label={`Photo for member ${i + 1}`} onChange={(e) => pickPhoto(r.key, e.target.files?.[0])} />
-                  </label>
-                  {/* phone: name and role stacked beside the photo; computer: one line */}
-                  <div className="grid gap-2 md:flex md:flex-1 md:gap-3">
-                  <input required maxLength={60} value={r.name} onChange={(e) => setRow(r.key, { name: e.target.value })} placeholder="Name" aria-label={`Name of member ${i + 1}`} className={`${input} md:flex-1`} />
-                  <input maxLength={60} value={r.role} onChange={(e) => setRow(r.key, { role: e.target.value })} placeholder="Role" aria-label={`Role of member ${i + 1}`} className={`${input} md:flex-1`} />
-                  </div>
-                  <div className="col-span-2 flex justify-end gap-1 md:col-auto">
-                    {(r.photo || r.file) && (
-                      <button type="button" onClick={() => setRow(r.key, { photo: undefined, file: undefined, preview: undefined })} className="rounded-full px-3 py-2 text-xs font-semibold text-muted hover:bg-surface-2">
-                        No photo
-                      </button>
-                    )}
-                    <button type="button" aria-label={`Remove member ${i + 1}`} onClick={() => setDraft({ ...draft, rows: draft.rows.filter((x) => x.key !== r.key) })}
-                      className="rounded-full px-3 py-2 text-sm font-semibold text-google-red hover:bg-red-tint">
-                      Remove
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <button type="button" onClick={() => setDraft({ ...draft, rows: [...draft.rows, { key: key(), name: "", role: "Member" }] })}
-              className="mt-3 rounded-full border-2 border-dashed border-ink px-5 py-2.5 text-sm font-semibold text-ink hover:bg-blue-tint">
-              + Add member
-            </button>
-          </fieldset>
-
-          {error && <p role="alert" className="rounded-xl bg-red-tint px-4 py-3 text-sm font-medium text-google-red">{error}</p>}
-
-          <div className="flex gap-3">
-            <button type="submit" disabled={pending} className="btn-pop rounded-full bg-google-blue-dark px-8 py-3.5 font-semibold text-white disabled:opacity-70">
-              {pending ? "Saving…" : "Save team"}
-            </button>
-            <button type="button" onClick={() => setDraft(null)} className="rounded-full px-6 py-3.5 font-semibold text-ink hover:bg-surface-2">Cancel</button>
-          </div>
-        </form>
-      )}
+      {draft && !draft.slug && <div className="mt-6">{editor}</div>}
 
       <ul className="mt-8 grid gap-4">
-        {teams.map((t, i) => (
+        {teams.map((t, i) => draft?.slug === t.slug ? <li key={t.slug}>{editor}</li> : (
           <li key={t.slug} className={`${card} flex flex-wrap items-center gap-4 p-4 md:flex-nowrap`}>
             <div className={`flex h-16 w-20 shrink-0 items-center justify-center rounded-xl ${colorMap[t.color].bgTint}`}>
               <Logo logo={t.logo} className="w-9" />
