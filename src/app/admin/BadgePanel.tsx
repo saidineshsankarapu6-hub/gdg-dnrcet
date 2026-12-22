@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { renderBadge } from "@/components/BadgeCanvas";
+import BadgeCanvas, { renderBadge } from "@/components/BadgeCanvas";
 import HangingBadge from "@/components/HangingBadge";
 import Tilt from "@/components/Tilt";
 import { colorMap, type ColorKey } from "@/lib/colors";
@@ -9,48 +9,78 @@ import type { Team } from "@/lib/site";
 import type { StoredTeamBadge } from "@/lib/team-badges";
 import { deleteTeamBadge, saveTeamBadge } from "./badge-actions";
 import BadgeBook, { field, fieldLabel, type BadgeStore, type Saved } from "./BadgeBook";
-import { fileSlug, useDeviceList } from "./device-store";
+import { download, fileSlug, photoToText, textToPhoto, useDeviceList } from "./device-store";
 import { renderTeamBadge, type TeamBadge } from "./team-badge";
 
 const COLORS: ColorKey[] = ["blue", "red", "yellow", "green"];
 
-// ---------- member badges: the same design as the public Member Badge page ----------
-type MemberSaved = Saved & { branch: string; color: ColorKey };
-const renderMember = (b: MemberSaved, photo: HTMLCanvasElement | null, scale: number) => renderBadge({ name: b.name, branch: b.branch, color: b.color, photo }, scale);
-
-const FULL = "This device's storage is full. Delete some old badges, or remove the photo.";
-
-/** Member badges stay on this device. */
-function useMemberStore(): BadgeStore<MemberSaved> {
-  const [list, save] = useDeviceList<MemberSaved>("gdg-admin-member-badges");
-  return {
-    list,
-    note: "Saved on this device only. Photos never leave it.",
-    put: async (b, isNew) => (save(isNew ? [b, ...list] : list.map((x) => (x.id === b.id ? b : x))) ? null : FULL),
-    drop: async (b) => (save(list.filter((x) => x.id !== b.id)) ? null : FULL),
-  };
-}
+// ---------- member badges: make and download only, nothing is saved ----------
+const card = "rounded-[1.75rem] border-[3px] border-ink bg-white shadow-[0_6px_0_var(--color-ink)]";
 
 function MemberBadges() {
+  const [badge, setBadge] = useState<{ name: string; branch: string; color: ColorKey; photo: HTMLCanvasElement | null }>({ name: "", branch: "", color: "blue", photo: null });
+  const [status, setStatus] = useState("");
+  const set = (p: Partial<typeof badge>) => setBadge((b) => ({ ...b, ...p }));
+
+  // member badges used to be kept in this browser: forget them, nothing is stored now
+  useEffect(() => {
+    try { localStorage.removeItem("gdg-admin-member-badges"); } catch {}
+  }, []);
+
+  async function pick(file?: File) {
+    if (!file) return;
+    try {
+      set({ photo: await textToPhoto(await photoToText(file, 900)) });
+      setStatus("");
+    } catch {
+      setStatus("That photo didn't open. Try a JPG or PNG.");
+    }
+  }
+
+  async function get() {
+    try {
+      download(await renderBadge(badge), `gdg-dnrcet-member-badge-${fileSlug(badge.name || "member")}.png`);
+      setStatus("");
+    } catch {
+      setStatus("Couldn't make the picture. Please try again.");
+    }
+  }
+
   return (
-    <BadgeBook<MemberSaved>
-      store={useMemberStore()}
-      noun="member"
-      blank={() => ({ name: "", branch: "", color: "blue" })}
-      render={renderMember}
-      fileName={(b) => `gdg-dnrcet-member-badge-${fileSlug(b.name)}.png`}
-      subtitle={(b) => b.branch || "Developer"}
-      frame={(preview) => <HangingBadge>{preview}</HangingBadge>}
-      fields={(d, set) => (
-        <>
+    <div className="mt-8">
+      <h3 className="text-2xl font-bold text-ink">Member badges</h3>
+      <p className="mt-1 text-sm text-muted">Make and download. Nothing is saved.</p>
+      <div className={`${card} mt-6 grid items-center gap-8 p-6 md:p-8 lg:grid-cols-2 lg:gap-12`}>
+        <HangingBadge>
+          <BadgeCanvas badge={badge} />
+        </HangingBadge>
+        <div className="mx-auto w-full max-w-md space-y-5">
+          <div>
+            <label htmlFor="member-name" className={fieldLabel}>Name</label>
+            <input id="member-name" className={field} maxLength={26} autoComplete="off" placeholder="Full name" value={badge.name} onChange={(e) => set({ name: e.target.value })} />
+          </div>
           <div>
             <label htmlFor="member-branch" className={fieldLabel}>Branch</label>
-            <input id="member-branch" className={field} maxLength={22} placeholder="CSE" value={d.branch} onChange={(e) => set({ branch: e.target.value })} />
+            <input id="member-branch" className={field} maxLength={22} placeholder="CSE" value={badge.branch} onChange={(e) => set({ branch: e.target.value })} />
           </div>
-          <ColorPick value={d.color} onChange={(color) => set({ color })} />
-        </>
-      )}
-    />
+          <ColorPick value={badge.color} onChange={(color) => set({ color })} />
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="btn-pop cursor-pointer rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-ink focus-within:ring-4 focus-within:ring-blue-tint">
+              {badge.photo ? "Change photo" : "Add photo"}
+              <input type="file" accept="image/*" aria-label="Photo for the member badge" className="sr-only" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+            </label>
+            {badge.photo && (
+              <button type="button" onClick={() => set({ photo: null })} className="text-sm font-semibold text-google-red hover:underline">Remove photo</button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <button onClick={get} className="btn-pop rounded-full bg-google-blue-dark px-8 py-3 font-semibold text-white">Download</button>
+            <button onClick={() => { setBadge({ name: "", branch: "", color: "blue", photo: null }); setStatus(""); }} className="rounded-full px-5 py-3 font-semibold text-ink hover:bg-surface-2">Clear</button>
+          </div>
+          {status && <p role="alert" className="text-sm font-medium text-google-red">{status}</p>}
+        </div>
+      </div>
+    </div>
   );
 }
 
