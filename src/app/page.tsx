@@ -3,14 +3,12 @@ import Brand from "@/components/Brand";
 import BadgeTeaser from "@/components/BadgeTeaser";
 import EventCard from "@/components/EventCard";
 import Faq from "@/components/Faq";
-import GdgLogo from "@/components/GdgLogo";
 import Hero3D from "@/components/Hero3D";
 import { trackArt } from "@/components/TrackArt";
 import TrackQuiz from "@/components/TrackQuiz";
 import WhyStack from "@/components/WhyStack";
 import Journey3D from "@/components/Journey3D";
 import PillPit from "@/components/PillPit";
-import Newsletter from "@/components/Newsletter";
 import Reveal from "@/components/Reveal";
 import SectionHeading from "@/components/SectionHeading";
 import Tilt from "@/components/Tilt";
@@ -87,22 +85,6 @@ export default function Home() {
       <section className="container-page py-20">
         <Reveal><SectionHeading title="Questions?" /></Reveal>
         <Reveal delay={120} className="mt-10"><Faq /></Reveal>
-      </section>
-
-      {/* sign up */}
-      <section className="container-page pb-24 pt-8">
-        <Reveal variant="scale">
-          <div className="grid-night relative overflow-hidden rounded-[2.5rem] px-6 py-16 text-center md:py-28">
-            {/* oversized logo pills in the corners */}
-            <span className="extrude animate-float-slow absolute -left-24 top-10 h-24 w-64 rounded-full bg-google-red max-lg:hidden" aria-hidden />
-            <span className="extrude animate-float-slower absolute -bottom-2 -left-16 h-24 w-64 rounded-full bg-google-blue max-lg:hidden" aria-hidden />
-            <span className="extrude animate-float-slower absolute -right-24 top-6 h-24 w-64 rounded-full bg-google-green max-lg:hidden" aria-hidden />
-            <span className="extrude animate-float-slow absolute -bottom-4 -right-16 h-24 w-64 rounded-full bg-google-yellow max-lg:hidden" aria-hidden />
-            <GdgLogo size={110} className="animate-bob mx-auto" />
-            <h2 className="mb-10 mt-6 text-4xl font-bold text-white md:text-7xl">Stay in the loop</h2>
-            <Newsletter />
-          </div>
-        </Reveal>
       </section>
     </>
   );
