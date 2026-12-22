@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
+import EmailLink from "@/components/EmailLink";
+import { IconLinkedin, IconMail } from "@/components/Icons";
 import Reveal from "@/components/Reveal";
 import { colorMap, type ColorKey } from "@/lib/colors";
 import { getTeamPage, getTeams } from "@/lib/teams";
@@ -58,6 +60,22 @@ async function TeamBody({ params }: Pick<PageProps<"/teams/[slug]">, "params">) 
                   <div className="p-4 text-center md:p-5">
                     <h2 className="text-lg font-bold leading-tight text-ink md:text-2xl">{m.name}</h2>
                     <p className="mt-1 text-sm text-muted md:text-base">{m.role}</p>
+                    {(m.linkedin || m.email) && (
+                      <div className="mt-3 flex justify-center gap-2">
+                        {m.linkedin && (
+                          <a href={m.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on LinkedIn`} title="LinkedIn"
+                            className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-ink bg-white text-[#0a66c2] transition-transform hover:-translate-y-0.5 hover:bg-blue-tint">
+                            <IconLinkedin className="h-[1.05rem] w-[1.05rem]" />
+                          </a>
+                        )}
+                        {m.email && (
+                          <EmailLink to={m.email} aria-label={`Email ${m.name}`} title={m.email}
+                            className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-ink bg-white text-google-red transition-transform hover:-translate-y-0.5 hover:bg-red-tint">
+                            <IconMail className="h-5 w-5" />
+                          </EmailLink>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </article>
               </Reveal>

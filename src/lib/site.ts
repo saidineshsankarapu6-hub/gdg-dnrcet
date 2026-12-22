@@ -91,7 +91,7 @@ export type GalleryItem = {
 };
 
 // To show a photo, put it in public/team/ and add photo: "/team/file.jpg".
-export type Member = { name: string; role: string; photo?: string };
+export type Member = { name: string; role: string; photo?: string; linkedin?: string; email?: string };
 export type Team = {
   slug: string; // page address: /teams/<slug>
   name: string;

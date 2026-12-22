@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { brandKeys, type BrandKey } from "@/components/Brand";
 import { getAdmin } from "@/lib/admin";
 import { teams as starterTeams, type Member, type Team } from "@/lib/site";
+import { cleanEmail, cleanLinkedin } from "@/lib/contact";
 import { canSave, deleteImages, readVersioned, saveImage, sweepImages, writeJson, type Versioned } from "@/lib/store";
 import { TEAMS_FILE, TEAMS_TAG } from "@/lib/teams";
 
@@ -55,7 +56,7 @@ export async function saveTeam(form: FormData): Promise<TeamResult> {
   const logo: BrandKey | "gdg" = brandKeys.find((k) => k === logoIn) ?? "gdg";
   if (!name) return { error: "Please add a team name." };
 
-  let rows: { name?: string; role?: string; photo?: string; hasFile?: boolean }[];
+  let rows: { name?: string; role?: string; photo?: string; hasFile?: boolean; linkedin?: string; email?: string }[];
   try {
     rows = JSON.parse(String(form.get("members") ?? "[]"));
     if (!Array.isArray(rows)) throw new Error();
@@ -63,7 +64,15 @@ export async function saveTeam(form: FormData): Promise<TeamResult> {
     return { error: "Something went wrong with the members. Please try again." };
   }
   if (rows.length > MAX_MEMBERS) return { error: `A team can have up to ${MAX_MEMBERS} members.` };
-  for (const [i, r] of rows.entries()) if (!text(r.name, 60)) return { error: `Please add a name for member ${i + 1}.` };
+  const contacts: { linkedin: string; email: string }[] = [];
+  for (const [i, r] of rows.entries()) {
+    if (!text(r.name, 60)) return { error: `Please add a name for member ${i + 1}.` };
+    const linkedin = cleanLinkedin(r.linkedin);
+    if (linkedin === null) return { error: `The LinkedIn link of member ${i + 1} should look like linkedin.com/in/name.` };
+    const email = cleanEmail(r.email);
+    if (email === null) return { error: `The email of member ${i + 1} does not look right.` };
+    contacts.push({ linkedin, email });
+  }
 
   const s = await start(form.get("v"));
   if ("error" in s) return s;
@@ -81,7 +90,8 @@ export async function saveTeam(form: FormData): Promise<TeamResult> {
       let photo: string | undefined;
       if (r.hasFile && file instanceof File && file.size > 0) uploaded.push((photo = await saveImage(file, "team")));
       else if (r.photo && oldPhotos.has(r.photo)) photo = r.photo; // only this team's own photos can be kept
-      members.push({ name: text(r.name, 60), role: text(r.role, 60), ...(photo && { photo }) });
+      const { linkedin, email } = contacts[i];
+      members.push({ name: text(r.name, 60), role: text(r.role, 60), ...(photo && { photo }), ...(linkedin && { linkedin }), ...(email && { email }) });
     }
   } catch (e) {
     await deleteImages(uploaded); // drop photos uploaded for this failed save

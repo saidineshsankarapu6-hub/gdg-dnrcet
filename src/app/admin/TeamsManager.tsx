@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import Brand, { brandKeys, type BrandKey } from "@/components/Brand";
 import GdgLogo from "@/components/GdgLogo";
+import { IconLinkedin, IconMail } from "@/components/Icons";
 import { colorMap } from "@/lib/colors";
 import { RETRY, shrinkImage } from "@/lib/shrink-image";
 import type { Team } from "@/lib/site";
@@ -16,7 +17,7 @@ const input =
 const label = "mb-1.5 block text-sm font-medium text-ink-soft";
 const card = "rounded-[1.75rem] border-[3px] border-ink bg-white shadow-[0_6px_0_var(--color-ink)]";
 
-type Row = { key: number; name: string; role: string; photo?: string; file?: File; preview?: string };
+type Row = { key: number; name: string; role: string; photo?: string; file?: File; preview?: string; linkedin: string; email: string };
 type Draft = { slug?: string; name: string; color: Team["color"]; logo: Team["logo"]; rows: Row[] };
 
 function Logo({ logo, className }: { logo: Team["logo"]; className: string }) {
@@ -51,8 +52,8 @@ export default function TeamsManager(props: { teams: Team[]; version: string; ca
     setError("");
     setDraft(
       t
-        ? { slug: t.slug, name: t.name, color: t.color, logo: t.logo, rows: t.members.map((m) => ({ key: key(), name: m.name, role: m.role, photo: m.photo })) }
-        : { name: "", color: "blue", logo: "gdg", rows: [{ key: key(), name: "", role: "Lead" }] },
+        ? { slug: t.slug, name: t.name, color: t.color, logo: t.logo, rows: t.members.map((m) => ({ key: key(), name: m.name, role: m.role, photo: m.photo, linkedin: m.linkedin ?? "", email: m.email ?? "" })) }
+        : { name: "", color: "blue", logo: "gdg", rows: [{ key: key(), name: "", role: "Lead", linkedin: "", email: "" }] },
     );
   }
   const setRow = (k: number, change: Partial<Row>) =>
@@ -87,7 +88,7 @@ export default function TeamsManager(props: { teams: Team[]; version: string; ca
     fd.set("color", draft.color);
     fd.set("logo", draft.logo);
     fd.set("v", version);
-    fd.set("members", JSON.stringify(draft.rows.map((r) => ({ name: r.name, role: r.role, photo: r.file ? undefined : r.photo, hasFile: Boolean(r.file) }))));
+    fd.set("members", JSON.stringify(draft.rows.map((r) => ({ name: r.name, role: r.role, photo: r.file ? undefined : r.photo, hasFile: Boolean(r.file), linkedin: r.linkedin, email: r.email }))));
     draft.rows.forEach((r, i) => r.file && fd.set(`photo-${i}`, r.file));
     start(async () => {
       try {
@@ -149,7 +150,7 @@ export default function TeamsManager(props: { teams: Team[]; version: string; ca
         <legend className={label}>Members</legend>
         <ul className="grid gap-3">
           {draft.rows.map((r, i) => (
-            <li key={r.key} className="grid grid-cols-[4rem_1fr] items-center gap-3 rounded-2xl border border-line p-3 md:flex">
+            <li key={r.key} className="grid grid-cols-[4rem_1fr] items-center gap-3 rounded-2xl border border-line p-3 md:flex md:flex-wrap">
               <label className={`relative h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 border-ink ${colorMap[draft.color].bgTint}`} title="Choose photo">
                 <Avatar src={r.preview ?? r.photo} color={draft.color} />
                 <input type="file" accept="image/*" className="sr-only" aria-label={`Photo for member ${i + 1}`} onChange={(e) => pickPhoto(r.key, e.target.files?.[0])} />
@@ -158,6 +159,19 @@ export default function TeamsManager(props: { teams: Team[]; version: string; ca
               <div className="grid gap-2 md:flex md:flex-1 md:gap-3">
               <input required maxLength={60} value={r.name} onChange={(e) => setRow(r.key, { name: e.target.value })} placeholder="Name" aria-label={`Name of member ${i + 1}`} className={`${input} md:flex-1`} />
               <input maxLength={60} value={r.role} onChange={(e) => setRow(r.key, { role: e.target.value })} placeholder="Role" aria-label={`Role of member ${i + 1}`} className={`${input} md:flex-1`} />
+              </div>
+              {/* optional contacts: phone under the name, computer on a second line */}
+              <div className="col-span-2 grid gap-2 md:order-last md:grid-cols-2 md:basis-full md:gap-3 md:pl-[4.75rem]">
+                <div className="relative">
+                  <IconLinkedin className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0a66c2]" aria-hidden />
+                  <input type="text" inputMode="url" maxLength={200} autoComplete="off" value={r.linkedin} onChange={(e) => setRow(r.key, { linkedin: e.target.value })}
+                    placeholder="LinkedIn link (optional)" aria-label={`LinkedIn of member ${i + 1}`} className={`${input} pl-10`} />
+                </div>
+                <div className="relative">
+                  <IconMail className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-google-red" aria-hidden />
+                  <input type="email" maxLength={100} autoComplete="off" value={r.email} onChange={(e) => setRow(r.key, { email: e.target.value })}
+                    placeholder="Email (optional)" aria-label={`Email of member ${i + 1}`} className={`${input} pl-10`} />
+                </div>
               </div>
               <div className="col-span-2 flex justify-end gap-1 md:col-auto">
                 {(r.photo || r.file) && (
@@ -173,7 +187,7 @@ export default function TeamsManager(props: { teams: Team[]; version: string; ca
             </li>
           ))}
         </ul>
-        <button type="button" onClick={() => setDraft({ ...draft, rows: [...draft.rows, { key: key(), name: "", role: "Member" }] })}
+        <button type="button" onClick={() => setDraft({ ...draft, rows: [...draft.rows, { key: key(), name: "", role: "Member", linkedin: "", email: "" }] })}
           className="mt-3 rounded-full border-2 border-dashed border-ink px-5 py-2.5 text-sm font-semibold text-ink hover:bg-blue-tint">
           + Add member
         </button>
