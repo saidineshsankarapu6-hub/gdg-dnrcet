@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { readEventsVersioned } from "@/lib/events";
 import { canSave } from "@/lib/store";
 import AdminTabs from "./AdminTabs";
+import BadgeMaker from "@/components/BadgeMaker";
 import EventsManager from "./EventsManager";
 import TeamsManager from "./TeamsManager";
 import GalleryManager from "./GalleryManager";
@@ -32,6 +33,12 @@ async function Dashboard() {
         events={<EventsManager {...await readEventsVersioned()} canSave={canSave()} />}
         team={<TeamsManager {...await readTeamsVersioned()} canSave={canSave()} />}
         gallery={<GalleryManager {...await readGalleryVersioned()} canSave={canSave()} />}
+        badge={
+          <section className="mt-8">
+            <h2 className="text-3xl font-bold text-ink">Member Badge</h2>
+            <BadgeMaker embedded />
+          </section>
+        }
       />
     </>
   );

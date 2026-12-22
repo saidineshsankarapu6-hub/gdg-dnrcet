@@ -26,7 +26,8 @@ async function openPhoto(file: File) {
   }
 }
 
-export default function BadgeMaker() {
+/** `embedded`: inside another page section (the admin page), so no page margins of its own. */
+export default function BadgeMaker({ embedded = false }: { embedded?: boolean }) {
   const [badge, setBadge] = useState<Badge>({ name: "", branch: "", color: "blue", photo: null });
   const [error, setError] = useState("");
   const set = (b: Partial<Badge>) => setBadge((old) => ({ ...old, ...b }));
@@ -58,7 +59,7 @@ export default function BadgeMaker() {
   }
 
   return (
-    <section className="container-page grid items-center gap-8 pb-24 pt-8 lg:gap-12 lg:pt-10 lg:grid-cols-2">
+    <section className={`grid items-center gap-8 lg:gap-12 lg:grid-cols-2 ${embedded ? "pt-8" : "container-page pb-24 pt-8 lg:pt-10"}`}>
       <HangingBadge>
         <BadgeCanvas badge={badge} />
       </HangingBadge>

@@ -135,3 +135,13 @@ export function IconImage(p: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+export function IconBadge(p: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...p}>
+      <rect x="5" y="6" width="14" height="16" rx="2.5" />
+      <path d="M10 2h4v4h-4zM9 17h6" />
+      <circle cx="12" cy="12" r="2.5" />
+    </svg>
+  );
+}
