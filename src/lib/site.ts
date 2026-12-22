@@ -33,7 +33,7 @@ export const navLinks = [
   { label: "Events", href: "/events" },
   { label: "Team", href: "/teams" },
   { label: "Gallery", href: "/gallery" },
-  { label: "Badge", href: "/badge" },
+  { label: "Member Badge", href: "/badge" },
   { label: "Contact", href: "/contactus" },
 ];
 

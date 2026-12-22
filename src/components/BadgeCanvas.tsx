@@ -155,7 +155,7 @@ export default function BadgeCanvas({ badge }: { badge: Badge }) {
   return (
     <div className={`aspect-[3/4] w-full overflow-hidden rounded-[8.3%/6.25%] shadow-[0_18px_36px_rgba(32,33,36,0.28)] ${src ? "" : colorMap[badge.color].bg}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- made in the browser, nothing to optimise */}
-      {src && <img src={src} alt={`Badge for ${badge.name || "your name"}`} width={W} height={H} className="block h-full w-full" />}
+      {src && <img src={src} alt={`Member badge for ${badge.name || "your name"}`} width={W} height={H} className="block h-full w-full" />}
     </div>
   );
 }

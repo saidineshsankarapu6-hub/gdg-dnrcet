@@ -46,7 +46,7 @@ export default function BadgeMaker() {
       const url = URL.createObjectURL(await renderBadge(badge));
       const a = document.createElement("a");
       a.href = url;
-      a.download = "gdg-dnrcet-badge.png";
+      a.download = "gdg-dnrcet-member-badge.png";
       document.body.append(a);
       a.click();
       a.remove();
@@ -72,7 +72,7 @@ export default function BadgeMaker() {
           <span className="mb-2 block font-display font-bold">Branch</span>
           <input className={input} maxLength={22} placeholder="CSE" value={badge.branch} onChange={(e) => set({ branch: e.target.value })} />
         </label>
-        <div className="flex gap-4 py-1" role="group" aria-label="Badge colour">
+        <div className="flex gap-4 py-1" role="group" aria-label="Member badge colour">
           {COLORS.map((c) => (
             <button key={c} aria-label={c} aria-pressed={badge.color === c} onClick={() => set({ color: c })}
               className={`h-14 flex-1 rounded-full border-ink transition-all ${colorMap[c].bg} ${badge.color === c ? "border-[5px]" : "border-2 opacity-60 hover:opacity-100"}`} />
