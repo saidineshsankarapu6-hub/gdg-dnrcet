@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { requireAdmin } from "@/lib/admin";
 import { readEventsVersioned } from "@/lib/events";
 import { canSave } from "@/lib/store";
+import AdminTabs from "./AdminTabs";
 import EventsManager from "./EventsManager";
 import TeamsManager from "./TeamsManager";
 import GalleryManager from "./GalleryManager";
@@ -27,9 +28,11 @@ async function Dashboard() {
         </form>
       </div>
 
-      <EventsManager {...await readEventsVersioned()} canSave={canSave()} />
-      <TeamsManager {...await readTeamsVersioned()} canSave={canSave()} />
-      <GalleryManager {...await readGalleryVersioned()} canSave={canSave()} />
+      <AdminTabs
+        events={<EventsManager {...await readEventsVersioned()} canSave={canSave()} />}
+        team={<TeamsManager {...await readTeamsVersioned()} canSave={canSave()} />}
+        gallery={<GalleryManager {...await readGalleryVersioned()} canSave={canSave()} />}
+      />
     </>
   );
 }

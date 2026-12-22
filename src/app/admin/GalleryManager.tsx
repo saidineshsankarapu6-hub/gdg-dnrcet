@@ -86,7 +86,7 @@ export default function GalleryManager(props: { items: GalleryItem[]; version: s
   const shownPhoto = photo?.url ?? draft?.image;
 
   return (
-    <section className="mt-16">
+    <section className="mt-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-3xl font-bold text-ink">Gallery</h2>
         {!draft && (

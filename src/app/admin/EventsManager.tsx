@@ -90,7 +90,7 @@ export default function EventsManager(props: { events: EventItem[]; version: str
   const shownPhoto = photo?.url ?? (removePhoto ? undefined : draft?.image);
 
   return (
-    <section className="mt-12">
+    <section className="mt-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-3xl font-bold text-ink">Events</h2>
         {!draft && (
