@@ -15,12 +15,12 @@ const tools = [
 
 // everything here is drawn only after the sign-in check passes
 async function Dashboard() {
-  const admin = await requireAdmin();
+  await requireAdmin();
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-muted">Signed in as {admin}</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-muted">Signed in as admin</p>
           <h1 className="mt-2 text-5xl font-bold text-ink md:text-6xl">Admin</h1>
         </div>
         <form action={logout}>
