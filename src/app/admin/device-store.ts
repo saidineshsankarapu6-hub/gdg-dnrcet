@@ -70,12 +70,17 @@ export async function photoToText(source: File | string, max = 600): Promise<str
   }
 }
 
-/** Opens a photo kept as text, ready to draw on a badge. */
+/** Opens a photo kept as text (or a saved team photo's address), ready to draw on a badge. */
 export async function textToPhoto(text?: string): Promise<HTMLCanvasElement | null> {
   if (!text) return null;
   const img = new Image();
+  if (!text.startsWith("data:")) img.crossOrigin = "anonymous"; // a saved team photo's address
   img.src = text;
-  await img.decode();
+  try {
+    await img.decode();
+  } catch {
+    return null; // e.g. that team photo was deleted since: draw the badge without it
+  }
   const c = document.createElement("canvas");
   c.width = img.naturalWidth;
   c.height = img.naturalHeight;

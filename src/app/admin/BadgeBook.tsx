@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useTransition, type ReactNode } from "react";
-import { download, photoToText, textToPhoto, useDeviceList } from "./device-store";
+import { RETRY } from "@/lib/shrink-image";
+import { download, photoToText, textToPhoto } from "./device-store";
 import { useEditorScroll } from "./use-editor-scroll";
 
 const card = "rounded-[1.75rem] border-[3px] border-ink bg-white shadow-[0_6px_0_var(--color-ink)]";
@@ -9,6 +10,14 @@ export const field = "w-full rounded-xl border border-line bg-white px-4 py-3 te
 export const fieldLabel = "mb-1.5 block text-sm font-medium text-ink-soft";
 
 export type Saved = { id: string; name: string; photo?: string };
+/** Where a book keeps its badges. `put` and `drop` give an error message, or null when done. */
+export type BadgeStore<T> = {
+  list: T[];
+  put: (badge: T, isNew: boolean) => Promise<string | null>;
+  drop: (badge: T) => Promise<string | null>;
+  /** a line under the heading saying where badges are kept */
+  note: string;
+};
 type Render<T> = (badge: T, photo: HTMLCanvasElement | null, scale: number) => Promise<Blob>;
 
 /** The badge picture: drawn in the browser like the downloaded one, redrawn once typing pauses. */
@@ -35,12 +44,9 @@ function Picture<T extends Saved>({ badge, render, scale, alt, className = "" }:
   );
 }
 
-/**
- * A book of badges kept on this device: add, edit, delete and download.
- * Nothing is uploaded; photos stay in this browser.
- */
+/** A book of badges: add, edit, delete and download. Where they are kept is up to `store`. */
 export default function BadgeBook<T extends Saved>(props: {
-  storeKey: string;
+  store: BadgeStore<T>;
   noun: string; // "member" or "team"
   blank: () => Omit<T, "id">;
   render: Render<T>;
@@ -51,11 +57,12 @@ export default function BadgeBook<T extends Saved>(props: {
   /** wraps the big preview (strap, clip, shine) */
   frame: (preview: ReactNode) => ReactNode;
 }) {
-  const { storeKey, noun, render } = props;
-  const [list, save] = useDeviceList<T>(storeKey);
+  const { store, noun, render } = props;
+  const { list } = store;
   const [draft, setDraft] = useState<T | null>(null);
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
+  const [busyId, setBusyId] = useState<string | null>(null);
   const set = (p: Partial<T>) => setDraft((d) => (d ? { ...d, ...p } : d));
   const isNew = draft ? !list.some((b) => b.id === draft.id) : false;
   const editorRef = useEditorScroll<HTMLDivElement>(draft ? (isNew ? "new" : draft.id) : null);
@@ -79,15 +86,30 @@ export default function BadgeBook<T extends Saved>(props: {
   function keep() {
     if (!draft) return;
     if (!draft.name.trim()) return setError("Please add a name.");
-    const next = isNew ? [draft, ...list] : list.map((b) => (b.id === draft.id ? draft : b));
-    if (!save(next)) return setError("This device's storage is full. Delete some old badges, or remove the photo.");
-    setDraft(null);
+    start(async () => {
+      try {
+        const err = await store.put(draft, isNew);
+        if (err) setError(err);
+        else setDraft(null);
+      } catch {
+        setError(RETRY);
+      }
+    });
   }
 
   function remove(b: T) {
     if (!confirm(`Delete the badge for "${b.name}"? This cannot be undone.`)) return;
-    save(list.filter((x) => x.id !== b.id));
-    if (draft?.id === b.id) setDraft(null);
+    setBusyId(b.id);
+    start(async () => {
+      try {
+        const err = await store.drop(b);
+        if (err) alert(err);
+        else if (draft?.id === b.id) setDraft(null);
+      } catch {
+        alert(RETRY);
+      }
+      setBusyId(null);
+    });
   }
 
   function get(b: T) {
@@ -123,7 +145,7 @@ export default function BadgeBook<T extends Saved>(props: {
         </div>
         {error && <p role="alert" className="rounded-xl bg-red-tint px-4 py-3 text-sm font-medium text-google-red">{error}</p>}
         <div className="flex flex-wrap gap-3">
-          <button onClick={keep} disabled={busy} className="btn-pop rounded-full bg-google-blue-dark px-7 py-3 font-semibold text-white disabled:opacity-70">Save badge</button>
+          <button onClick={keep} disabled={busy} className="btn-pop rounded-full bg-google-blue-dark px-7 py-3 font-semibold text-white disabled:opacity-70">{busy ? "Saving…" : "Save badge"}</button>
           <button onClick={() => get(draft)} disabled={busy} className="btn-pop rounded-full bg-white px-6 py-3 font-semibold text-ink disabled:opacity-70">Download</button>
           <button onClick={() => setDraft(null)} className="rounded-full px-5 py-3 font-semibold text-ink hover:bg-surface-2">Cancel</button>
         </div>
@@ -135,7 +157,7 @@ export default function BadgeBook<T extends Saved>(props: {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h3 className="text-2xl font-bold capitalize text-ink">{noun} badges</h3>
-          <p className="mt-1 text-sm text-muted">Saved on this device only. Photos never leave it.</p>
+          <p className="mt-1 text-sm text-muted">{store.note}</p>
         </div>
         {!draft && (
           <button onClick={() => open()} className="btn-pop rounded-full bg-google-blue-dark px-6 py-3 text-sm font-semibold text-white">
@@ -155,7 +177,7 @@ export default function BadgeBook<T extends Saved>(props: {
               <p className="truncate text-xs text-muted">{props.subtitle(b)}</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button onClick={() => open(b)} className="rounded-full border-2 border-ink bg-white py-1.5 text-xs font-semibold text-ink hover:bg-blue-tint md:text-sm">Edit</button>
-                <button onClick={() => remove(b)} className="rounded-full border-2 border-google-red bg-white py-1.5 text-xs font-semibold text-google-red hover:bg-red-tint md:text-sm">Delete</button>
+                <button onClick={() => remove(b)} disabled={busyId === b.id} className="rounded-full border-2 border-google-red bg-white py-1.5 text-xs font-semibold text-google-red hover:bg-red-tint disabled:opacity-60 md:text-sm">{busyId === b.id ? "Deleting…" : "Delete"}</button>
                 <button onClick={() => get(b)} disabled={busy} className="col-span-2 rounded-full bg-ink py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60 md:text-sm">Download</button>
               </div>
             </li>

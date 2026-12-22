@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { renderBadge } from "@/components/BadgeCanvas";
 import HangingBadge from "@/components/HangingBadge";
 import Tilt from "@/components/Tilt";
 import { colorMap, type ColorKey } from "@/lib/colors";
 import type { Team } from "@/lib/site";
-import BadgeBook, { field, fieldLabel, type Saved } from "./BadgeBook";
-import { fileSlug } from "./device-store";
+import type { StoredTeamBadge } from "@/lib/team-badges";
+import { deleteTeamBadge, saveTeamBadge } from "./badge-actions";
+import BadgeBook, { field, fieldLabel, type BadgeStore, type Saved } from "./BadgeBook";
+import { fileSlug, useDeviceList } from "./device-store";
 import { renderTeamBadge, type TeamBadge } from "./team-badge";
 
 const COLORS: ColorKey[] = ["blue", "red", "yellow", "green"];
@@ -16,10 +18,23 @@ const COLORS: ColorKey[] = ["blue", "red", "yellow", "green"];
 type MemberSaved = Saved & { branch: string; color: ColorKey };
 const renderMember = (b: MemberSaved, photo: HTMLCanvasElement | null, scale: number) => renderBadge({ name: b.name, branch: b.branch, color: b.color, photo }, scale);
 
+const FULL = "This device's storage is full. Delete some old badges, or remove the photo.";
+
+/** Member badges stay on this device. */
+function useMemberStore(): BadgeStore<MemberSaved> {
+  const [list, save] = useDeviceList<MemberSaved>("gdg-admin-member-badges");
+  return {
+    list,
+    note: "Saved on this device only. Photos never leave it.",
+    put: async (b, isNew) => (save(isNew ? [b, ...list] : list.map((x) => (x.id === b.id ? b : x))) ? null : FULL),
+    drop: async (b) => (save(list.filter((x) => x.id !== b.id)) ? null : FULL),
+  };
+}
+
 function MemberBadges() {
   return (
     <BadgeBook<MemberSaved>
-      storeKey="gdg-admin-member-badges"
+      store={useMemberStore()}
       noun="member"
       blank={() => ({ name: "", branch: "", color: "blue" })}
       render={renderMember}
@@ -44,6 +59,75 @@ type TeamSaved = Saved & { role: string; team: TeamBadge["team"] & { slug: strin
 const renderTeam = (b: TeamSaved, photo: HTMLCanvasElement | null, scale: number) => renderTeamBadge({ name: b.name, role: b.role, team: b.team, photo }, scale);
 const snapshot = (t: Team) => ({ slug: t.slug, name: t.name, color: t.color, logo: t.logo });
 const PLACEHOLDER = /^to be announced$/i;
+const OLD_TEAM_KEY = "gdg-admin-team-badges"; // where team badges were kept before they were saved online
+type LocalPhoto = { id: string; photo: string };
+let moving = false;
+
+/**
+ * Team badges are saved online, so they show on the admin page on any device.
+ * A photo uploaded for a badge stays on this device (never sent); a photo taken
+ * from the Team section is only linked, since it is already saved there.
+ */
+function useTeamStore(initial: { badges: StoredTeamBadge[]; version: string }): BadgeStore<TeamSaved> {
+  const [saved, setSaved] = useState(initial);
+  const [photos, savePhotos] = useDeviceList<LocalPhoto>("gdg-admin-team-badge-photos");
+
+  const list = useMemo(() => {
+    const local = new Map(photos.map((p) => [p.id, p.photo]));
+    return saved.badges.map((b): TeamSaved => ({ id: b.id, name: b.name, role: b.role, team: b.team as TeamSaved["team"], photo: local.get(b.id) ?? b.photoUrl }));
+  }, [saved, photos]);
+
+  // keep (or forget) a badge's own photo on this device
+  const keepPhoto = (all: LocalPhoto[], id: string, photo?: string) => {
+    const rest = all.filter((p) => p.id !== id);
+    return photo?.startsWith("data:") ? [...rest, { id, photo }] : rest;
+  };
+  const send = (b: TeamSaved, version: string) =>
+    saveTeamBadge({ id: b.id, name: b.name, role: b.role, team: b.team, photoUrl: b.photo && !b.photo.startsWith("data:") ? b.photo : undefined }, version);
+
+  // team badges made before they were saved online: move them up once
+  useEffect(() => {
+    if (moving) return;
+    let old: TeamSaved[] = [];
+    try { old = JSON.parse(localStorage.getItem(OLD_TEAM_KEY) ?? "[]"); } catch { return; }
+    if (!Array.isArray(old) || !old.length) return;
+    moving = true;
+    (async () => {
+      let version = initial.version, all = photos;
+      for (const b of [...old].reverse()) {
+        const r = await send(b, version).catch(() => null);
+        if (!r?.ok) { moving = false; return; } // try again on the next visit
+        version = r.version;
+        setSaved({ badges: r.badges, version: r.version });
+        all = keepPhoto(all, b.id, b.photo);
+      }
+      savePhotos(all);
+      localStorage.removeItem(OLD_TEAM_KEY);
+      moving = false;
+    })();
+    // runs once, when the page opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return {
+    list,
+    note: "Saved for this admin page on every device. Photos you upload stay on this device.",
+    put: async (b) => {
+      const r = await send(b, saved.version);
+      if (!r.ok) return r.error;
+      setSaved({ badges: r.badges, version: r.version });
+      if (!savePhotos(keepPhoto(photos, b.id, b.photo))) alert("The badge is saved, but this device's storage is full, so its photo was not kept here.");
+      return null;
+    },
+    drop: async (b) => {
+      const r = await deleteTeamBadge(b.id, saved.version);
+      if (!r.ok) return r.error;
+      setSaved({ badges: r.badges, version: r.version });
+      savePhotos(keepPhoto(photos, b.id));
+      return null;
+    },
+  };
+}
 
 /** A strap in ink with Google stripes and a metal-look clip: the team badge's own look. */
 function TeamFrame({ children }: { children: React.ReactNode }) {
@@ -61,7 +145,8 @@ function TeamFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-function TeamBadges({ teams: initial }: { teams: Team[] }) {
+function TeamBadges({ teams: initial, saved }: { teams: Team[]; saved: { badges: StoredTeamBadge[]; version: string } }) {
+  const store = useTeamStore(saved);
   // follows team changes made in the Team tab, without a refresh
   const [teams, setTeams] = useState(initial);
   useEffect(() => {
@@ -72,14 +157,14 @@ function TeamBadges({ teams: initial }: { teams: Team[] }) {
 
   return (
     <BadgeBook<TeamSaved>
-      storeKey="gdg-admin-team-badges"
+      store={store}
       noun="team"
       blank={() => ({ name: "", role: "", team: teams[0] ? snapshot(teams[0]) : { slug: "gdg", name: "Core Team", color: "blue", logo: "gdg" } })}
       render={renderTeam}
       fileName={(b) => `gdg-dnrcet-team-badge-${fileSlug(b.name)}.png`}
       subtitle={(b) => `${b.role || "Core Member"} · ${b.team.name}`}
       frame={(preview) => <TeamFrame>{preview}</TeamFrame>}
-      fields={(d, set, setPhotoFrom) => {
+      fields={(d, set) => {
         const team = teams.find((t) => t.slug === d.team.slug);
         const people = (team?.members ?? []).filter((m) => m.name.trim() && !PLACEHOLDER.test(m.name.trim()));
         return (
@@ -97,7 +182,7 @@ function TeamBadges({ teams: initial }: { teams: Team[] }) {
                 <div className="flex flex-wrap gap-2">
                   {people.map((m) => (
                     <button key={m.name + m.role} type="button"
-                      onClick={() => { set({ name: m.name.slice(0, 26), role: m.role.slice(0, 24) }); if (m.photo) setPhotoFrom(m.photo); }}
+                      onClick={() => set({ name: m.name.slice(0, 26), role: m.role.slice(0, 24), ...(m.photo && { photo: m.photo }) })}
                       className={`rounded-full border-2 border-ink px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-2 ${d.name === m.name ? colorMap[d.team.color].bgTint : "bg-white"}`}>
                       {m.name}
                     </button>
@@ -136,7 +221,7 @@ const KINDS = [
 ] as const;
 
 /** The admin's Badge tab: member badges and team badges, each with its own list. */
-export default function BadgePanel({ teams }: { teams: Team[] }) {
+export default function BadgePanel({ teams, teamBadges }: { teams: Team[]; teamBadges: { badges: StoredTeamBadge[]; version: string } }) {
   const [kind, setKind] = useState<"member" | "team">("member");
   return (
     <section className="mt-8">
@@ -153,7 +238,7 @@ export default function BadgePanel({ teams }: { teams: Team[] }) {
       </div>
       {/* both stay loaded, so a half-made badge survives switching */}
       <div hidden={kind !== "member"}><MemberBadges /></div>
-      <div hidden={kind !== "team"}><TeamBadges teams={teams} /></div>
+      <div hidden={kind !== "team"}><TeamBadges teams={teams} saved={teamBadges} /></div>
     </section>
   );
 }

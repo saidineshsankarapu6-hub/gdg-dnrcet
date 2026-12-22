@@ -5,6 +5,7 @@ import { readEventsVersioned } from "@/lib/events";
 import { canSave } from "@/lib/store";
 import AdminTabs from "./AdminTabs";
 import BadgePanel from "./BadgePanel";
+import { readTeamBadgesVersioned } from "@/lib/team-badges";
 import EventsManager from "./EventsManager";
 import TeamsManager from "./TeamsManager";
 import GalleryManager from "./GalleryManager";
@@ -34,7 +35,7 @@ async function Dashboard() {
         events={<EventsManager {...await readEventsVersioned()} canSave={canSave()} />}
         team={<TeamsManager {...teams} canSave={canSave()} />}
         gallery={<GalleryManager {...await readGalleryVersioned()} canSave={canSave()} />}
-        badge={<BadgePanel teams={teams.teams} />}
+        badge={<BadgePanel teams={teams.teams} teamBadges={await readTeamBadgesVersioned()} />}
       />
     </>
   );
