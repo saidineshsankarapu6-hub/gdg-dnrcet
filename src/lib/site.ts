@@ -66,13 +66,16 @@ export const whyJoin: WhyCard[] = [
 export type EventItem = {
   id: string;
   title: string;
-  date: string;
+  date: string; // "2027-01-10", or text such as "Date coming soon"
+  time?: string; // "10:30"
   venue?: string;
   status: "upcoming" | "past";
   color: "blue" | "red" | "yellow" | "green";
+  image?: string; // photo address, added from the admin page
+  link?: string; // registration page, e.g. on GDG Community
 };
 
-// TODO: set real dates and venues once they are confirmed.
+// Starter events, shown until the admin saves events from the admin page.
 export const events: EventItem[] = [
   { id: "info-session", title: "Info Session", date: "Date coming soon", status: "upcoming", color: "blue" },
   { id: "web-workshop", title: "Web Workshop", date: "Date coming soon", status: "upcoming", color: "red" },

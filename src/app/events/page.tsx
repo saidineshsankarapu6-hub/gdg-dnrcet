@@ -3,16 +3,16 @@ import EventCard from "@/components/EventCard";
 import SectionHeading from "@/components/SectionHeading";
 import PageHeader from "@/components/PageHeader";
 import Reveal from "@/components/Reveal";
-import { events } from "@/lib/site";
+import { getEvents } from "@/lib/events";
+import { splitEvents } from "@/lib/event-format";
 
 export const metadata: Metadata = {
   title: "Events",
   description: "Workshops, study jams, hackathons and meetups from GDG On Campus DNRCET.",
 };
 
-export default function EventsPage() {
-  const upcoming = events.filter((e) => e.status === "upcoming");
-  const past = events.filter((e) => e.status === "past");
+export default async function EventsPage() {
+  const { upcoming, past } = splitEvents(await getEvents());
 
   return (
     <>

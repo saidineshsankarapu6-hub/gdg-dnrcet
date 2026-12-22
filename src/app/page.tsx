@@ -13,11 +13,11 @@ import Reveal from "@/components/Reveal";
 import SectionHeading from "@/components/SectionHeading";
 import Tilt from "@/components/Tilt";
 import { colorMap } from "@/lib/colors";
-import { events, tracks } from "@/lib/site";
+import { tracks } from "@/lib/site";
+import { getEvents } from "@/lib/events";
+import { splitEvents } from "@/lib/event-format";
 
 export default function Home() {
-  const upcoming = events.filter((e) => e.status === "upcoming").slice(0, 3);
-
   return (
     <>
       <Hero3D />
@@ -69,11 +69,7 @@ export default function Home() {
             <Link href="/events" className="text-sm font-semibold text-google-blue-dark hover:underline">View all →</Link>
           </div>
         </Reveal>
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
-          {upcoming.map((e, i) => (
-            <Reveal key={e.id} delay={i * 110}><EventCard event={e} /></Reveal>
-          ))}
-        </div>
+        <HomeEvents />
       </section>
 
       {/* badge */}
@@ -87,5 +83,20 @@ export default function Home() {
         <Reveal delay={120} className="mt-10"><Faq /></Reveal>
       </section>
     </>
+  );
+}
+
+/** The next three upcoming events, as saved from the admin page. */
+async function HomeEvents() {
+  const upcoming = splitEvents(await getEvents()).upcoming.slice(0, 3);
+  if (!upcoming.length) {
+    return <p className="mt-10 rounded-2xl border border-dashed border-line bg-surface-2 p-10 text-center text-muted">New events coming soon.</p>;
+  }
+  return (
+    <div className="mt-10 grid gap-6 md:grid-cols-3">
+      {upcoming.map((e, i) => (
+        <Reveal key={e.id} delay={i * 110}><EventCard event={e} /></Reveal>
+      ))}
+    </div>
   );
 }

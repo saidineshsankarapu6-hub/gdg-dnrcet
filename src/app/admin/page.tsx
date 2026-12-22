@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/admin";
+import { getEvents } from "@/lib/events";
+import { canSave } from "@/lib/store";
+import EventsManager from "./EventsManager";
 import { logout } from "./actions";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -19,6 +22,8 @@ async function Dashboard() {
           <button type="submit" className="btn-pop rounded-full bg-white px-6 py-3 text-sm font-semibold text-ink">Sign out</button>
         </form>
       </div>
+
+      <EventsManager events={await getEvents()} canSave={canSave()} />
     </>
   );
 }
