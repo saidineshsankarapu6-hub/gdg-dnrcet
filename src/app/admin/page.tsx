@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
-import { navLinks } from "@/lib/site";
 import { logout } from "./actions";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -20,13 +18,6 @@ async function Dashboard() {
         <form action={logout}>
           <button type="submit" className="btn-pop rounded-full bg-white px-6 py-3 text-sm font-semibold text-ink">Sign out</button>
         </form>
-      </div>
-
-      <h2 className="mt-12 text-2xl font-bold text-ink">Website pages</h2>
-      <div className="mt-5 flex flex-wrap gap-3">
-        {navLinks.map((l) => (
-          <Link key={l.href} href={l.href} className="rounded-full border-2 border-ink bg-white px-5 py-2.5 text-sm font-semibold text-ink hover:bg-blue-tint">{l.label}</Link>
-        ))}
       </div>
     </>
   );
