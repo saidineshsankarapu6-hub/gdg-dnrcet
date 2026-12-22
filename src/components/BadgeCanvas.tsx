@@ -9,16 +9,16 @@ const MEMBER_TAG = "GDG On-Campus Member";
 const W = 1080, H = 1440, INK = "#202124";
 
 let logo: Promise<HTMLImageElement | null> | null = null;
-const loadLogo = () => (logo ??= new Promise((done) => {
+export const loadLogo = () => (logo ??= new Promise((done) => {
   const i = new Image();
   i.onload = () => done(i);
   i.onerror = () => { logo = null; done(null); }; // try again next time
   i.src = "/gdg-logo.png";
 }));
-const atMost = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+export const atMost = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 
 /** Rounded box built from arcs, since older phone browsers lack ctx.roundRect. */
-function box(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function box(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
   ctx.arcTo(x + w, y + h, x, y + h, r);

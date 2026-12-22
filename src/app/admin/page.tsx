@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { readEventsVersioned } from "@/lib/events";
 import { canSave } from "@/lib/store";
 import AdminTabs from "./AdminTabs";
-import BadgeMaker from "@/components/BadgeMaker";
+import BadgePanel from "./BadgePanel";
 import EventsManager from "./EventsManager";
 import TeamsManager from "./TeamsManager";
 import GalleryManager from "./GalleryManager";
@@ -17,6 +17,7 @@ export const metadata: Metadata = { title: "Admin" };
 // everything here is drawn only after the sign-in check passes
 async function Dashboard() {
   await requireAdmin();
+  const teams = await readTeamsVersioned();
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -31,14 +32,9 @@ async function Dashboard() {
 
       <AdminTabs
         events={<EventsManager {...await readEventsVersioned()} canSave={canSave()} />}
-        team={<TeamsManager {...await readTeamsVersioned()} canSave={canSave()} />}
+        team={<TeamsManager {...teams} canSave={canSave()} />}
         gallery={<GalleryManager {...await readGalleryVersioned()} canSave={canSave()} />}
-        badge={
-          <section className="mt-8">
-            <h2 className="text-3xl font-bold text-ink">Member Badge</h2>
-            <BadgeMaker embedded />
-          </section>
-        }
+        badge={<BadgePanel teams={teams.teams} />}
       />
     </>
   );

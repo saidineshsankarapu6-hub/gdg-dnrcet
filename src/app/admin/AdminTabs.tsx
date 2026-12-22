@@ -7,7 +7,7 @@ const TABS = [
   { id: "events", label: "Events", on: "bg-google-red text-white", Icon: IconCalendar },
   { id: "team", label: "Team", on: "bg-google-blue text-white", Icon: IconUsers },
   { id: "gallery", label: "Gallery", on: "bg-google-yellow text-ink", Icon: IconImage },
-  { id: "badge", label: "Member Badge", on: "bg-google-green text-white", Icon: IconBadge },
+  { id: "badge", label: "Badge", on: "bg-google-green text-white", Icon: IconBadge },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -18,7 +18,7 @@ const subscribe = (cb: () => void) => {
 };
 const readTab = (): TabId => TABS.find((t) => `#${t.id}` === location.hash)?.id ?? "events";
 
-/** Events, Team, Gallery and Member Badge side by side: one section shows at a time. */
+/** Events, Team, Gallery and Badge side by side: one section shows at a time. */
 export default function AdminTabs(props: Record<TabId, ReactNode>) {
   const tab = useSyncExternalStore(subscribe, readTab, () => "events" as TabId);
 

@@ -426,3 +426,15 @@ h1, h2, h3, h4, h5 {
 @keyframes nav-solid {
   to { background-color: #fff; border-color: var(--color-ink); box-shadow: 0 5px 0 var(--color-ink); }
 }
+
+/* a light sweeping across the team badge, like a hologram foil */
+.holo-shine {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.32) 44%, rgba(66, 133, 244, 0.22) 49%, rgba(251, 188, 4, 0.22) 54%, transparent 66%);
+  background-size: 260% 100%;
+  mix-blend-mode: screen;
+  animation: holo 5s ease-in-out infinite;
+}
+@keyframes holo { 0% { background-position: 130% 0; } 55%, 100% { background-position: -130% 0; } }

@@ -71,6 +71,7 @@ export default function TeamsManager(props: { teams: Team[]; version: string; ca
   function apply(r: TeamResult, after?: () => void) {
     if (r.ok) {
       setSaved({ teams: r.teams, version: r.version });
+      dispatchEvent(new CustomEvent("gdg:teams", { detail: r.teams })); // the team badge maker follows
       after?.();
     } else return r.error;
   }
