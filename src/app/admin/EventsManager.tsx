@@ -200,7 +200,7 @@ export default function EventsManager(props: { events: EventItem[]; version: str
                     {/* eslint-disable-next-line @next/next/no-img-element -- admin's own photo */}
                     {ev.image && <img src={ev.image} alt="" className="h-full w-full object-cover" />}
                   </div>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-[10rem] flex-1">
                     <p className="truncate font-display text-lg font-bold text-ink">{ev.title}</p>
                     <p className="truncate text-sm text-muted">{formatWhen(ev)}{ev.venue && ` · ${ev.venue}`}</p>
                   </div>

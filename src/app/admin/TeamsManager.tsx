@@ -161,14 +161,17 @@ export default function TeamsManager(props: { teams: Team[]; version: string; ca
             <legend className={label}>Members</legend>
             <ul className="grid gap-3">
               {draft.rows.map((r, i) => (
-                <li key={r.key} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line p-3 md:flex-nowrap">
+                <li key={r.key} className="grid grid-cols-[4rem_1fr] items-center gap-3 rounded-2xl border border-line p-3 md:flex">
                   <label className={`relative h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 border-ink ${colorMap[draft.color].bgTint}`} title="Choose photo">
                     <Avatar src={r.preview ?? r.photo} color={draft.color} />
                     <input type="file" accept="image/*" className="sr-only" aria-label={`Photo for member ${i + 1}`} onChange={(e) => pickPhoto(r.key, e.target.files?.[0])} />
                   </label>
-                  <input required maxLength={60} value={r.name} onChange={(e) => setRow(r.key, { name: e.target.value })} placeholder="Name" aria-label={`Name of member ${i + 1}`} className={`${input} min-w-0 flex-1`} />
-                  <input maxLength={60} value={r.role} onChange={(e) => setRow(r.key, { role: e.target.value })} placeholder="Role" aria-label={`Role of member ${i + 1}`} className={`${input} min-w-0 flex-1`} />
-                  <div className="flex gap-1">
+                  {/* phone: name and role stacked beside the photo; computer: one line */}
+                  <div className="grid gap-2 md:flex md:flex-1 md:gap-3">
+                  <input required maxLength={60} value={r.name} onChange={(e) => setRow(r.key, { name: e.target.value })} placeholder="Name" aria-label={`Name of member ${i + 1}`} className={`${input} md:flex-1`} />
+                  <input maxLength={60} value={r.role} onChange={(e) => setRow(r.key, { role: e.target.value })} placeholder="Role" aria-label={`Role of member ${i + 1}`} className={`${input} md:flex-1`} />
+                  </div>
+                  <div className="col-span-2 flex justify-end gap-1 md:col-auto">
                     {(r.photo || r.file) && (
                       <button type="button" onClick={() => setRow(r.key, { photo: undefined, file: undefined, preview: undefined })} className="rounded-full px-3 py-2 text-xs font-semibold text-muted hover:bg-surface-2">
                         No photo
@@ -205,7 +208,7 @@ export default function TeamsManager(props: { teams: Team[]; version: string; ca
             <div className={`flex h-16 w-20 shrink-0 items-center justify-center rounded-xl ${colorMap[t.color].bgTint}`}>
               <Logo logo={t.logo} className="w-9" />
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-[10rem] flex-1">
               <p className="truncate font-display text-lg font-bold text-ink">{t.name}</p>
               <p className="text-sm text-muted">{t.members.length} {t.members.length === 1 ? "member" : "members"}</p>
             </div>
