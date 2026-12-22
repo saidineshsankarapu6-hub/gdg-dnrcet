@@ -125,3 +125,13 @@ export const trackIcons = {
   cloud: IconCloud,
   ai: IconAI,
 } as const;
+
+export function IconImage(p: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...p}>
+      <rect x="3" y="4" width="18" height="16" rx="2.5" />
+      <circle cx="9" cy="10" r="1.8" />
+      <path d="M21 16l-5-5-9 9" />
+    </svg>
+  );
+}

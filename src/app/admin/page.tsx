@@ -39,7 +39,7 @@ async function Dashboard() {
 
 export default function AdminPage() {
   return (
-    <section className="container-page py-14 md:py-20">
+    <section className="container-page pb-14 pt-6 md:pb-20 md:pt-12">
       <Suspense fallback={<div className="h-64 animate-pulse rounded-[2rem] bg-white/60" />}>
         <Dashboard />
       </Suspense>

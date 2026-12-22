@@ -1,11 +1,12 @@
 "use client";
 
 import { useSyncExternalStore, type ReactNode } from "react";
+import { IconCalendar, IconImage, IconUsers } from "@/components/Icons";
 
 const TABS = [
-  { id: "events", label: "Events", on: "bg-google-red text-white" },
-  { id: "team", label: "Team", on: "bg-google-blue text-white" },
-  { id: "gallery", label: "Gallery", on: "bg-google-yellow text-ink" },
+  { id: "events", label: "Events", on: "bg-google-red text-white", Icon: IconCalendar },
+  { id: "team", label: "Team", on: "bg-google-blue text-white", Icon: IconUsers },
+  { id: "gallery", label: "Gallery", on: "bg-google-yellow text-ink", Icon: IconImage },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -27,8 +28,9 @@ export default function AdminTabs(props: Record<TabId, ReactNode>) {
 
   return (
     <>
-      <div className="sticky top-[5.25rem] z-40 mt-10 md:top-24">
-        <div role="tablist" aria-label="Admin sections" className="grid grid-cols-3 gap-1 rounded-full border-[3px] border-ink bg-white p-1 shadow-[0_4px_0_var(--color-ink)] md:inline-grid md:min-w-[28rem]">
+      {/* sits just under the top bar while scrolling; full width on phones and computers */}
+      <div className="sticky top-[5.25rem] z-40 mt-8 md:mt-10">
+        <div role="tablist" aria-label="Admin sections" className="grid grid-cols-3 gap-1 rounded-full border-[3px] border-ink bg-white p-1 shadow-[0_4px_0_var(--color-ink)] md:gap-2 md:p-1.5">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -37,8 +39,9 @@ export default function AdminTabs(props: Record<TabId, ReactNode>) {
               aria-selected={tab === t.id}
               aria-controls={`panel-${t.id}`}
               onClick={() => pick(t.id)}
-              className={`rounded-full px-4 py-2.5 text-sm font-semibold transition-colors md:text-base ${tab === t.id ? t.on : "text-ink hover:bg-surface-2"}`}
+              className={`flex items-center justify-center gap-1.5 rounded-full px-2 py-2.5 text-sm font-semibold transition-colors md:gap-2.5 md:py-3.5 md:text-lg ${tab === t.id ? t.on : "text-ink hover:bg-surface-2"}`}
             >
+              <t.Icon aria-hidden className="h-4 w-4 shrink-0 md:h-6 md:w-6" />
               {t.label}
             </button>
           ))}
