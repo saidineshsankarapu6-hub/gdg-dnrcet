@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { events as starterEvents, type EventItem } from "./site";
-import { readJson } from "./store";
+import { readJson, readVersioned } from "./store";
 
 export const EVENTS_TAG = "events";
 export const EVENTS_FILE = "events.json";
@@ -16,4 +16,10 @@ export async function getEvents(): Promise<EventItem[]> {
 /** The saved events, read fresh (for the admin page and saves). */
 export async function readEvents(): Promise<EventItem[]> {
   return (await readJson<EventItem[]>(EVENTS_FILE)) ?? starterEvents;
+}
+
+/** The saved events with their version, for the admin page. */
+export async function readEventsVersioned() {
+  const v = await readVersioned<EventItem[]>(EVENTS_FILE);
+  return { events: v.data ?? starterEvents, version: v.version };
 }

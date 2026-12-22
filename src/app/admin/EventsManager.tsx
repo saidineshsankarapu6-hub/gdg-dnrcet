@@ -15,7 +15,12 @@ const card = "rounded-[1.75rem] border-[3px] border-ink bg-white shadow-[0_6px_0
 
 type Draft = Partial<EventItem>;
 
-export default function EventsManager({ events, canSave }: { events: EventItem[]; canSave: boolean }) {
+export default function EventsManager(props: { events: EventItem[]; version: string; canSave: boolean }) {
+  const { canSave } = props;
+  // after a save, show the list the save returned (the stored list can take a moment to catch up)
+  const [saved, setSaved] = useState<{ events: EventItem[]; version: string } | null>(null);
+  const events = saved?.events ?? props.events;
+  const version = saved?.version ?? props.version;
   const [draft, setDraft] = useState<Draft | null>(null);
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
@@ -50,11 +55,14 @@ export default function EventsManager({ events, canSave }: { events: EventItem[]
     fd.delete("photo");
     if (photo) fd.set("image", photo.file);
     if (removePhoto) fd.set("removeImage", "1");
+    fd.set("v", version);
     start(async () => {
       try {
-        const r = await saveEvent(undefined, fd);
-        if (r?.ok) setDraft(null);
-        else setError(r?.error ?? "Could not save.");
+        const r = await saveEvent(fd);
+        if (r.ok) {
+          setSaved({ events: r.events, version: r.version });
+          setDraft(null);
+        } else setError(r.error);
       } catch {
         setError(RETRY);
       }
@@ -66,9 +74,12 @@ export default function EventsManager({ events, canSave }: { events: EventItem[]
     setBusyId(ev.id);
     start(async () => {
       try {
-        const r = await deleteEvent(ev.id);
-        if (!r?.ok) alert(r?.error ?? "Could not delete.");
-        else if (draft?.id === ev.id) setDraft(null);
+        const r = await deleteEvent(ev.id, version);
+        if (!r.ok) alert(r.error);
+        else {
+          setSaved({ events: r.events, version: r.version });
+          if (draft?.id === ev.id) setDraft(null);
+        }
       } catch {
         alert(RETRY);
       }

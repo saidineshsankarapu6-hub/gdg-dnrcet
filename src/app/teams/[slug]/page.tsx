@@ -1,30 +1,37 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
 import Reveal from "@/components/Reveal";
 import { colorMap, type ColorKey } from "@/lib/colors";
-import { teams } from "@/lib/site";
+import { getTeamPage, getTeams } from "@/lib/teams";
 
 const COLORS: ColorKey[] = ["blue", "red", "yellow", "green"];
 
-export function generateStaticParams() {
-  return teams.map((t) => ({ slug: t.slug }));
+export async function generateStaticParams() {
+  return (await getTeams()).map((t) => ({ slug: t.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/teams/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const team = teams.find((t) => t.slug === slug);
+  const team = (await getTeams()).find((t) => t.slug === slug);
   return team ? { title: team.name, description: `${team.name} at GDG On Campus DNRCET.` } : {};
 }
 
-export default async function TeamPage({ params }: PageProps<"/teams/[slug]">) {
-  const { slug } = await params;
-  const index = teams.findIndex((t) => t.slug === slug);
-  if (index < 0) notFound();
-  const team = teams[index];
-  const next = teams[(index + 1) % teams.length];
+export default function TeamPage({ params }: PageProps<"/teams/[slug]">) {
+  // teams added from the admin page after the last deploy are looked up per visit
+  return (
+    <Suspense fallback={<div className="min-h-[70vh]" />}>
+      <TeamBody params={params} />
+    </Suspense>
+  );
+}
+
+async function TeamBody({ params }: Pick<PageProps<"/teams/[slug]">, "params">) {
+  const found = await getTeamPage((await params).slug);
+  if (!found) notFound();
+  const { team, next } = found;
 
   return (
     <>
@@ -39,7 +46,8 @@ export default async function TeamPage({ params }: PageProps<"/teams/[slug]">) {
                 <article className="px-card h-full overflow-hidden rounded-[2rem] border-[3px] border-ink bg-white">
                   <div className={`relative flex aspect-square items-end justify-center overflow-hidden border-b-[3px] border-ink ${colorMap[color].bgTint}`}>
                     {m.photo ? (
-                      <Image src={m.photo} alt={m.name} fill sizes="(min-width: 768px) 280px, 50vw" className="object-cover" />
+                      // eslint-disable-next-line @next/next/no-img-element -- photos come from the admin page
+                      <img src={m.photo} alt={m.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
                     ) : (
                       <svg viewBox="0 0 100 100" className={`w-[78%] ${colorMap[color].text}`} fill="currentColor" aria-hidden>
                         <circle cx="50" cy="40" r="20" />

@@ -5,14 +5,15 @@ import GdgLogo from "@/components/GdgLogo";
 import PageHeader from "@/components/PageHeader";
 import Reveal from "@/components/Reveal";
 import { colorMap } from "@/lib/colors";
-import { teams } from "@/lib/site";
+import { getTeams } from "@/lib/teams";
 
 export const metadata: Metadata = {
   title: "Team",
   description: "Meet the teams behind GDG On Campus DNRCET.",
 };
 
-export default function TeamsPage() {
+export default async function TeamsPage() {
+  const teams = await getTeams();
   return (
     <>
       <PageHeader title="Our team" color="blue" />

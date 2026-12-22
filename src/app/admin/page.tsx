@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/admin";
-import { readEvents } from "@/lib/events";
+import { readEventsVersioned } from "@/lib/events";
 import { canSave } from "@/lib/store";
 import EventsManager from "./EventsManager";
+import TeamsManager from "./TeamsManager";
+import { readTeamsVersioned } from "@/lib/teams";
 import { logout } from "./actions";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -23,7 +25,8 @@ async function Dashboard() {
         </form>
       </div>
 
-      <EventsManager events={await readEvents()} canSave={canSave()} />
+      <EventsManager {...await readEventsVersioned()} canSave={canSave()} />
+      <TeamsManager {...await readTeamsVersioned()} canSave={canSave()} />
     </>
   );
 }

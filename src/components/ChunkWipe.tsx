@@ -10,7 +10,8 @@ const COLORS: Record<string, string> = {
 };
 const teamColor = (path: string) => {
   const team = teams.find((t) => path === `/teams/${t.slug}`);
-  return team && colorMap[team.color].hex;
+  // teams added from the admin page use the Team page colour
+  return team ? colorMap[team.color].hex : path.startsWith("/teams/") ? COLORS["/teams"] : undefined;
 };
 const COLS = 12, ROWS = 8;
 
